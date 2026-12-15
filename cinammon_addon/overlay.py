@@ -1,0 +1,472 @@
+#!/usr/bin/env python3
+"""CPU/Memory/Temp/Disk desktop overlay configuration, metrics reader, and process controller."""
+
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import shutil
+import signal
+import sys
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Optional
+
+from .runner import PROJECT_ROOT, launch_detached
+
+CONFIG_DIR = Path.home() / ".config" / "cinammon-addon"
+OVERLAY_CONFIG_FILE = CONFIG_DIR / "overlay.json"
+OVERLAY_PID_FILE = CONFIG_DIR / "overlay.pid"
+OVERLAY_SCRIPT = PROJECT_ROOT / "scripts" / "system-overlay.py"
+AUTOSTART_DIR = Path.home() / ".config" / "autostart"
+AUTOSTART_FILE_NAME = "cinammon-addon-overlay.desktop"
+
+POSITION_CHOICES: tuple[tuple[str, str], ...] = (
+    ("top-right", "우측 상단 (추천)"),
+    ("bottom-right", "우측 하단"),
+    ("top-left", "좌측 상단"),
+    ("bottom-left", "좌측 하단"),
+    ("custom", "직접 드래그한 위치 유지"),
+)
+
+LAYER_CHOICES: tuple[tuple[str, str], ...] = (
+    ("desktop", "바탕화면 위 고정 (다른 창 아래, 추천)"),
+    ("above", "항상 모든 창 위에 표시"),
+)
+
+
+@dataclass
+class OverlayConfig:
+    position: str = "top-right"
+    layer: str = "desktop"  # "desktop" (keep_below) or "above" (keep_above)
+    custom_x: int = 40
+    custom_y: int = 40
+    interval_sec: float = 1.0
+    opacity_pct: int = 78  # 20..95
+    show_cpu: bool = True
+    show_memory: bool = True
+    show_temp: bool = True
+    show_disk: bool = False
+    show_battery: bool = True
+    locked: bool = False
+
+
+@dataclass
+class BatteryInfo:
+    percent: float
+    status: str  # "Charging", "Discharging", "Full", "Not charging", "Unknown"
+    ac_online: Optional[bool] = None
+    remaining_min: Optional[int] = None
+
+
+@dataclass
+class SystemMetrics:
+    cpu_pct: float
+    mem_pct: float
+    mem_used_gb: float
+    mem_total_gb: float
+    temp_c: Optional[float]
+    disk_pct: float
+    disk_used_gb: float
+    disk_total_gb: float
+    battery: Optional[BatteryInfo] = None
+
+
+@dataclass
+class OverlayStatus:
+    running: bool
+    pid: Optional[int]
+    autostart_enabled: bool
+    config: OverlayConfig
+
+
+def load_config(config_file: Path = OVERLAY_CONFIG_FILE) -> OverlayConfig:
+    cfg = OverlayConfig()
+    if not config_file.exists():
+        return cfg
+    try:
+        data = json.loads(config_file.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return cfg
+    except (OSError, json.JSONDecodeError):
+        return cfg
+
+    pos = str(data.get("position", cfg.position))
+    if pos in dict(POSITION_CHOICES):
+        cfg.position = pos
+    layer = str(data.get("layer", cfg.layer))
+    if layer in dict(LAYER_CHOICES):
+        cfg.layer = layer
+
+    for int_field, low, high in (
+        ("custom_x", 0, 10000),
+        ("custom_y", 0, 10000),
+        ("opacity_pct", 20, 95),
+    ):
+        try:
+            val = int(data.get(int_field, getattr(cfg, int_field)))
+            setattr(cfg, int_field, max(low, min(high, val)))
+        except (TypeError, ValueError):
+            pass
+
+    try:
+        interval = float(data.get("interval_sec", cfg.interval_sec))
+        cfg.interval_sec = max(0.5, min(5.0, round(interval, 1)))
+    except (TypeError, ValueError):
+        pass
+
+    for bool_field in ("show_cpu", "show_memory", "show_temp", "show_disk", "show_battery", "locked"):
+        if bool_field in data:
+            setattr(cfg, bool_field, bool(data[bool_field]))
+    return cfg
+
+
+def save_config(cfg: OverlayConfig, config_file: Path = OVERLAY_CONFIG_FILE) -> None:
+    config_file.parent.mkdir(parents=True, exist_ok=True)
+    config_file.write_text(
+        json.dumps(asdict(cfg), ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+
+def parse_proc_stat_cpu(stat_text: str) -> tuple[int, int]:
+    """Return (idle_jiffies, total_jiffies) from the aggregate `cpu ` line of /proc/stat."""
+    for line in stat_text.splitlines():
+        if line.startswith("cpu "):
+            parts = [int(tok) for tok in line.split()[1:]]
+            if len(parts) < 4:
+                return 0, 0
+            idle = parts[3] + (parts[4] if len(parts) > 4 else 0)
+            total = sum(parts)
+            return idle, total
+    return 0, 0
+
+
+def compute_cpu_percent(prev: tuple[int, int], curr: tuple[int, int]) -> float:
+    idle_delta = curr[0] - prev[0]
+    total_delta = curr[1] - prev[1]
+    if total_delta <= 0:
+        return 0.0
+    busy = max(0, total_delta - idle_delta)
+    return round(min(100.0, max(0.0, (busy / total_delta) * 100.0)), 1)
+
+
+def parse_proc_meminfo(meminfo_text: str) -> tuple[float, float, float]:
+    """Return (used_pct, used_gb, total_gb) from /proc/meminfo."""
+    values_kb: dict[str, int] = {}
+    for line in meminfo_text.splitlines():
+        if ":" not in line:
+            continue
+        key, rest = line.split(":", 1)
+        tokens = rest.strip().split()
+        if tokens and tokens[0].isdigit():
+            values_kb[key.strip()] = int(tokens[0])
+
+    total_kb = values_kb.get("MemTotal", 0)
+    avail_kb = values_kb.get("MemAvailable", values_kb.get("MemFree", 0))
+    if total_kb <= 0:
+        return 0.0, 0.0, 0.0
+    used_kb = max(0, total_kb - avail_kb)
+    gib = 1024.0 * 1024.0
+    pct = round((used_kb / total_kb) * 100.0, 1)
+    return pct, round(used_kb / gib, 2), round(total_kb / gib, 2)
+
+
+def read_cpu_temperature(thermal_root: Path = Path("/sys/class/thermal")) -> Optional[float]:
+    """Read CPU package temperature in Celsius from /sys/class/thermal."""
+    if not thermal_root.is_dir():
+        return None
+    preferred_types = ("x86_pkg_temp", "k10temp", "coretemp", "cpu-thermal", "acpitz")
+    found: dict[str, float] = {}
+    for zone in sorted(thermal_root.glob("thermal_zone*")):
+        t_file = zone / "temp"
+        type_file = zone / "type"
+        if not t_file.is_file():
+            continue
+        try:
+            raw = int(t_file.read_text(encoding="utf-8").strip())
+            temp_c = raw / 1000.0 if raw > 200 else float(raw)
+            if not (0.0 < temp_c < 130.0):
+                continue
+            ztype = type_file.read_text(encoding="utf-8").strip().lower() if type_file.is_file() else zone.name
+            found.setdefault(ztype, round(temp_c, 1))
+        except (OSError, ValueError):
+            continue
+
+    for pref in preferred_types:
+        if pref in found:
+            return found[pref]
+    return next(iter(found.values()), None)
+
+
+def _read_sysfs_text(path: Path) -> Optional[str]:
+    try:
+        return path.read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
+
+def _read_sysfs_int(path: Path) -> Optional[int]:
+    raw = _read_sysfs_text(path)
+    if raw is None:
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        return None
+
+
+def read_battery_info(power_supply_root: Path = Path("/sys/class/power_supply")) -> Optional[BatteryInfo]:
+    """Read system battery percentage, status, AC state, and estimated remaining minutes."""
+    if not power_supply_root.is_dir():
+        return None
+
+    ac_online: Optional[bool] = None
+    total_now = 0
+    total_full = 0
+    total_rate = 0
+    capacities: list[float] = []
+    statuses: list[str] = []
+
+    for entry in sorted(power_supply_root.iterdir()):
+        if not entry.is_dir():
+            continue
+        ps_type = (_read_sysfs_text(entry / "type") or "").lower()
+        if ps_type == "mains":
+            online = _read_sysfs_int(entry / "online")
+            if online is not None:
+                ac_online = bool(online) if ac_online is None else (ac_online or bool(online))
+            continue
+
+        if ps_type != "battery":
+            continue
+
+        # Skip peripheral batteries (Bluetooth mouse/keyboard/headset)
+        scope = (_read_sysfs_text(entry / "scope") or "").lower()
+        if scope == "device":
+            continue
+
+        present = _read_sysfs_int(entry / "present")
+        if present == 0:
+            continue
+
+        cap = _read_sysfs_int(entry / "capacity")
+        status = _read_sysfs_text(entry / "status") or "Unknown"
+
+        e_now = _read_sysfs_int(entry / "energy_now")
+        e_full = _read_sysfs_int(entry / "energy_full")
+        p_now = _read_sysfs_int(entry / "power_now")
+
+        if e_now is not None and e_full is not None and e_full > 0:
+            total_now += max(0, e_now)
+            total_full += e_full
+            if p_now is not None and p_now > 0:
+                total_rate += p_now
+            if cap is None:
+                cap = int(round((e_now / e_full) * 100.0))
+        else:
+            c_now = _read_sysfs_int(entry / "charge_now")
+            c_full = _read_sysfs_int(entry / "charge_full")
+            i_now = _read_sysfs_int(entry / "current_now")
+            if c_now is not None and c_full is not None and c_full > 0:
+                total_now += max(0, c_now)
+                total_full += c_full
+                if i_now is not None and i_now > 0:
+                    total_rate += i_now
+                if cap is None:
+                    cap = int(round((c_now / c_full) * 100.0))
+
+        if cap is not None:
+            capacities.append(max(0.0, min(100.0, float(cap))))
+            statuses.append(status)
+
+    if not capacities:
+        return None
+
+    if total_full > 0:
+        pct = round(max(0.0, min(100.0, (total_now / total_full) * 100.0)), 1)
+    else:
+        pct = round(sum(capacities) / len(capacities), 1)
+
+    if any(s == "Charging" for s in statuses):
+        agg_status = "Charging"
+    elif any(s == "Discharging" for s in statuses):
+        agg_status = "Discharging"
+    elif all(s == "Full" for s in statuses):
+        agg_status = "Full"
+    elif any(s == "Not charging" for s in statuses):
+        agg_status = "Not charging"
+    else:
+        agg_status = statuses[0]
+
+    remaining_min: Optional[int] = None
+    # Ignore tiny trickle rates (< 0.5W / 0.5mA noise) that produce nonsensical 500h estimates
+    if total_full > 0 and total_rate >= 500_000:
+        if agg_status == "Discharging":
+            est = int(round((total_now / total_rate) * 60.0))
+            if 1 <= est <= 48 * 60:
+                remaining_min = est
+        elif agg_status == "Charging" and total_full > total_now:
+            est = int(round(((total_full - total_now) / total_rate) * 60.0))
+            if 1 <= est <= 48 * 60:
+                remaining_min = est
+
+    return BatteryInfo(
+        percent=pct,
+        status=agg_status,
+        ac_online=ac_online,
+        remaining_min=remaining_min,
+    )
+
+
+class MetricsSampler:
+    """Stateful lightweight sampler for CPU, Memory, Temperature, and root Disk usage."""
+
+    def __init__(self) -> None:
+        self._prev_cpu: Optional[tuple[int, int]] = None
+
+    def sample(self) -> SystemMetrics:
+        try:
+            curr_cpu = parse_proc_stat_cpu(Path("/proc/stat").read_text(encoding="utf-8"))
+        except OSError:
+            curr_cpu = (0, 0)
+
+        cpu_pct = 0.0 if self._prev_cpu is None else compute_cpu_percent(self._prev_cpu, curr_cpu)
+        self._prev_cpu = curr_cpu
+
+        try:
+            mem_pct, mem_used, mem_total = parse_proc_meminfo(
+                Path("/proc/meminfo").read_text(encoding="utf-8")
+            )
+        except OSError:
+            mem_pct, mem_used, mem_total = 0.0, 0.0, 0.0
+
+        temp_c = read_cpu_temperature()
+
+        try:
+            du = shutil.disk_usage("/")
+            gib = 1024.0 ** 3
+            disk_total = round(du.total / gib, 1)
+            disk_used = round(du.used / gib, 1)
+            disk_pct = round((du.used / du.total) * 100.0, 1) if du.total > 0 else 0.0
+        except OSError:
+            disk_pct, disk_used, disk_total = 0.0, 0.0, 0.0
+
+        battery = read_battery_info()
+
+        return SystemMetrics(
+            cpu_pct=cpu_pct,
+            mem_pct=mem_pct,
+            mem_used_gb=mem_used,
+            mem_total_gb=mem_total,
+            temp_c=temp_c,
+            disk_pct=disk_pct,
+            disk_used_gb=disk_used,
+            disk_total_gb=disk_total,
+            battery=battery,
+        )
+
+
+def _is_pid_running_overlay(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    cmdline_path = Path(f"/proc/{pid}/cmdline")
+    if not cmdline_path.is_file():
+        return False
+    try:
+        raw = cmdline_path.read_bytes().decode("utf-8", errors="ignore")
+        return "system-overlay.py" in raw
+    except OSError:
+        return False
+
+
+def get_running_pid(pid_file: Path = OVERLAY_PID_FILE) -> Optional[int]:
+    if not pid_file.is_file():
+        return None
+    try:
+        pid = int(pid_file.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        return None
+    if _is_pid_running_overlay(pid):
+        return pid
+    return None
+
+
+def render_autostart_desktop(script_path: Path = OVERLAY_SCRIPT) -> str:
+    py = shutil.which("python3") or sys.executable or "/usr/bin/python3"
+    exec_cmd = f"{shlex.quote(py)} {shlex.quote(str(script_path.resolve()))}"
+    return (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=CPU·메모리 바탕화면 오버레이 (Cinammon Addon)\n"
+        "Comment=바탕화면에 실시간 CPU 및 메모리 사용률을 표시합니다\n"
+        f"Exec={exec_cmd}\n"
+        "Icon=utilities-system-monitor\n"
+        "Terminal=false\n"
+        "X-GNOME-Autostart-enabled=true\n"
+    )
+
+
+def set_autostart(
+    enabled: bool,
+    autostart_dir: Path = AUTOSTART_DIR,
+    script_path: Path = OVERLAY_SCRIPT,
+) -> tuple[bool, str]:
+    target = autostart_dir / AUTOSTART_FILE_NAME
+    try:
+        if enabled:
+            autostart_dir.mkdir(parents=True, exist_ok=True)
+            target.write_text(render_autostart_desktop(script_path=script_path), encoding="utf-8")
+            target.chmod(0o644)
+            return True, f"로그인 시 오버레이 자동 실행을 활성화했습니다: {target}"
+        if target.exists():
+            target.unlink()
+        return True, "로그인 시 오버레이 자동 실행을 비활성화했습니다."
+    except OSError as exc:
+        return False, f"자동 실행 설정 변경 실패: {exc}"
+
+
+def get_status(
+    config_file: Path = OVERLAY_CONFIG_FILE,
+    pid_file: Path = OVERLAY_PID_FILE,
+    autostart_dir: Path = AUTOSTART_DIR,
+) -> OverlayStatus:
+    pid = get_running_pid(pid_file=pid_file)
+    return OverlayStatus(
+        running=pid is not None,
+        pid=pid,
+        autostart_enabled=(autostart_dir / AUTOSTART_FILE_NAME).exists(),
+        config=load_config(config_file=config_file),
+    )
+
+
+def stop_overlay(pid_file: Path = OVERLAY_PID_FILE) -> tuple[bool, str]:
+    pid = get_running_pid(pid_file=pid_file)
+    if pid is None:
+        if pid_file.exists():
+            pid_file.unlink(missing_ok=True)
+        return True, "실행 중인 오버레이가 없습니다."
+    try:
+        os.kill(pid, signal.SIGTERM)
+    except OSError as exc:
+        return False, f"오버레이 종료 실패 (PID {pid}): {exc}"
+    pid_file.unlink(missing_ok=True)
+    return True, f"바탕화면 오버레이(PID {pid})를 종료했습니다."
+
+
+def start_overlay(
+    script_path: Path = OVERLAY_SCRIPT,
+    pid_file: Path = OVERLAY_PID_FILE,
+) -> tuple[bool, str]:
+    if not script_path.is_file():
+        return False, f"오버레이 실행 스크립트를 찾을 수 없습니다: {script_path}"
+    # Stop existing instance first to avoid duplicates
+    if get_running_pid(pid_file=pid_file) is not None:
+        stop_overlay(pid_file=pid_file)
+
+    py = shutil.which("python3") or sys.executable or "/usr/bin/python3"
+    ok = launch_detached([py, str(script_path.resolve())])
+    if not ok:
+        return False, "바탕화면 오버레이 실행에 실패했습니다."
+    return True, "바탕화면 CPU·메모리 오버레이를 실행했습니다."

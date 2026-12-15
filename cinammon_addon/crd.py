@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Chrome Remote Desktop backend: Mint-compatible install, :0 live-display patch, and service control."""
+
+from __future__ import annotations
+
+import getpass
+import shutil
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional
+
+from .runner import PROJECT_ROOT, build_privileged_cmd, launch_detached, run_sync
+
+CRD_SHARED_LIB = Path("/opt/google/chrome-remote-desktop/shared_lib.py")
+CRD_SESSION_FILE = Path.home() / ".chrome-remote-desktop-session"
+CRD_CONFIG_DIR = Path.home() / ".config" / "chrome-remote-desktop"
+XWRAPPER_CONFIG = Path("/etc/X11/Xwrapper.config")
+MANUAL_DOC_PATH = PROJECT_ROOT / "docs" / "chrome-remote-desktop-manual.md"
+DISPLAY0_PATCH_MARKER = "Attaching Chrome Remote Desktop directly to existing display :0."
+
+CRD_ACCESS_URL = "https://remotedesktop.google.com/access"
+CRD_HEADLESS_URL = "https://remotedesktop.google.com/headless"
+
+
+@dataclass
+class CrdStatus:
+    username: str
+    installed: bool
+    version: Optional[str]
+    held: bool
+    service_active: bool
+    service_enabled: bool
+    host_registered: bool
+    display0_patched: bool
+    xwrapper_anybody: bool
+    session_script_ready: bool
+    active_host_display: Optional[str]
+
+
+def current_username() -> str:
+    return getpass.getuser()
+
+
+def _detect_package() -> tuple[bool, Optional[str], bool]:
+    res = run_sync(["dpkg-query", "-W", "-f=${Status}\t${Version}\n", "chrome-remote-desktop"])
+    if not res.ok or "\t" not in res.stdout:
+        return False, None, False
+    status_str, ver = res.stdout.strip().split("\t", 1)
+    installed = "ok installed" in status_str
+    held = status_str.startswith("hold ")
+    return installed, (ver.strip() if installed else None), held
+
+
+def is_display0_patched(shared_lib_path: Path = CRD_SHARED_LIB) -> bool:
+    if not shared_lib_path.is_file():
+        return False
+    try:
+        return DISPLAY0_PATCH_MARKER in shared_lib_path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return False
+
+
+def is_xwrapper_anybody(xwrapper_path: Path = XWRAPPER_CONFIG) -> bool:
+    if not xwrapper_path.is_file():
+        return True
+    try:
+        for line in xwrapper_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.strip() == "allowed_users=anybody":
+                return True
+    except OSError:
+        pass
+    return False
+
+
+def _detect_active_host_display() -> Optional[str]:
+    res = run_sync(["pgrep", "-f", "chrome-remote-desktop-host"])
+    if not res.ok:
+        return None
+    for pid_str in res.stdout.splitlines():
+        pid_str = pid_str.strip()
+        if not pid_str.isdigit():
+            continue
+        env_path = Path(f"/proc/{pid_str}/environ")
+        if not env_path.is_file():
+            continue
+        try:
+            for item in env_path.read_bytes().decode("utf-8", errors="ignore").split("\0"):
+                if item.startswith("DISPLAY="):
+                    return item.split("=", 1)[1]
+        except OSError:
+            continue
+    return None
+
+
+def get_status(
+    username: Optional[str] = None,
+    shared_lib_path: Path = CRD_SHARED_LIB,
+    config_dir: Path = CRD_CONFIG_DIR,
+    session_file: Path = CRD_SESSION_FILE,
+    xwrapper_path: Path = XWRAPPER_CONFIG,
+) -> CrdStatus:
+    user = username or current_username()
+    installed, version, held = _detect_package()
+    svc = f"chrome-remote-desktop@{user}.service"
+    active = run_sync(["systemctl", "is-active", svc]).stdout.strip() == "active"
+    enabled = run_sync(["systemctl", "is-enabled", svc]).stdout.strip() == "enabled"
+    host_registered = config_dir.is_dir() and any(config_dir.glob("host#*.json"))
+    session_ready = session_file.is_file() and "dbus-run-session" in session_file.read_text(
+        encoding="utf-8", errors="ignore"
+    )
+
+    return CrdStatus(
+        username=user,
+        installed=installed,
+        version=version,
+        held=held,
+        service_active=active,
+        service_enabled=enabled,
+        host_registered=host_registered,
+        display0_patched=is_display0_patched(shared_lib_path),
+        xwrapper_anybody=is_xwrapper_anybody(xwrapper_path),
+        session_script_ready=session_ready,
+        active_host_display=_detect_active_host_display(),
+    )
+
+
+def ensure_session_script(session_file: Path = CRD_SESSION_FILE) -> tuple[bool, str]:
+    """Write ~/.chrome-remote-desktop-session using isolated D-Bus for virtual :20 fallback."""
+    content = (
+        "unset DBUS_SESSION_BUS_ADDRESS\n"
+        "unset XDG_SESSION_ID\n"
+        "exec dbus-run-session -- /usr/bin/cinnamon-session-cinnamon2d\n"
+    )
+    try:
+        session_file.write_text(content, encoding="utf-8")
+        session_file.chmod(0o755)
+        return True, f"독립 D-Bus 가상 세션 폴백 스크립트 저장 완료: {session_file}"
+    except OSError as exc:
+        return False, f"세션 스크립트 저장 실패: {exc}"
+
+
+def read_manual_text(manual_path: Path = MANUAL_DOC_PATH) -> str:
+    if manual_path.is_file():
+        return manual_path.read_text(encoding="utf-8", errors="ignore")
+    return "매뉴얼 문서를 찾을 수 없습니다."
+
+
+def build_install_crd_cmd(local_deb: Optional[Path] = None, username: Optional[str] = None) -> list[str]:
+    user = username or current_username()
+    if local_deb is not None:
+        return build_privileged_cmd("install-crd", user, str(local_deb.resolve()))
+    return build_privileged_cmd("install-crd", user)
+
+
+def build_remove_crd_cmd(username: Optional[str] = None) -> list[str]:
+    return build_privileged_cmd("remove-crd", username or current_username())
+
+
+def build_patch_display0_cmd(username: Optional[str] = None) -> list[str]:
+    return build_privileged_cmd("patch-crd-display0", username or current_username())
+
+
+def build_restore_virtual_cmd(username: Optional[str] = None) -> list[str]:
+    return build_privileged_cmd("restore-crd-virtual", username or current_username())
+
+
+def build_service_cmd(action: str, username: Optional[str] = None) -> list[str]:
+    if action not in ("start", "restart", "stop", "enable", "disable", "enable-now"):
+        raise ValueError(f"지원하지 않는 서비스 동작입니다: {action}")
+    return build_privileged_cmd("crd-service", action, username or current_username())
+
+
+def open_url(url: str) -> bool:
+    opener = shutil.which("google-chrome-stable") or shutil.which("xdg-open")
+    if not opener:
+        return False
+    return launch_detached([opener, url])
