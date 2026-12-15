@@ -8,6 +8,13 @@
   Linux Mint / Cinnamon <strong>시스템 설정(System Settings)</strong>에 통합되는 한국어·개발자 유틸리티 애드온 모듈 (<code>v0.2.7</code>)
 </p>
 
+<p align="center">
+  <a href="https://yundo-main.github.io/cinammon-addon/"><b>🌐 다운로드 및 소개 페이지</b></a> ·
+  <a href="docs/package-guide.md">📦 패키지 가이드</a> ·
+  <a href="https://github.com/yundo-main/cinammon-addon/releases">⬇ 최신 릴리스 (.deb)</a> ·
+  <a href="docs/chrome-remote-desktop-manual.md">🖥️ 원격 데스크톱 매뉴얼</a>
+</p>
+
 ---
 
 단일 환경설정 페이지 안에 **왼쪽 사이드바 메뉴(13개 기능)**와 접이식 도움말·툴팁을 제공하여, Linux Mint(Cinnamon) 초기 세팅부터 일상적인 시스템 관리까지 클릭 몇 번으로 처리할 수 있습니다.
@@ -105,6 +112,9 @@ sudo ./uninstall.sh
 │   ├── uninstaller.py                   # APT / Flatpak / 로컬 앱 안전 삭제 엔진
 │   └── ui/                              # 각 기능별 GTK3 설정 탭 및 공용 위젯
 ├── docs/
+│   ├── index.html                       # GitHub Pages 패키지 설명 · 다운로드 웹 페이지
+│   ├── icon.svg                         # 웹 페이지용 아이콘
+│   ├── package-guide.md                 # .deb 패키지 사양 · 설치 경로 · 보안 가이드
 │   └── chrome-remote-desktop-manual.md  # Chrome Remote Desktop 설치 및 :0 실시간 공유 매뉴얼
 ├── scripts/
 │   ├── build-deb.sh                     # Debian (.deb) 배포 패키지 빌드 스크립트
@@ -119,6 +129,8 @@ sudo ./uninstall.sh
 
 ## 문서 및 테스트
 
+- **웹 다운로드 페이지 (GitHub Pages)**: https://yundo-main.github.io/cinammon-addon/
+- **패키지 설명 및 설치 가이드**: [docs/package-guide.md](docs/package-guide.md)
 - **Chrome Remote Desktop 상세 매뉴얼**: [docs/chrome-remote-desktop-manual.md](docs/chrome-remote-desktop-manual.md)
 - **단위 테스트 실행**:
   ```bash

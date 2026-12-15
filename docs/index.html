@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>시나몬 애드온 (cinammon-addon) — Linux Mint 통합 유틸리티</title>
+  <meta name="description" content="Linux Mint / Cinnamon 시스템 설정에 통합되는 13가지 한국어·개발자 유틸리티 애드온 (.deb 패키지 설명 및 다운로드)" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0d1216;
+      --bg-elev: #141c22;
+      --bg-card: #18222a;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(53, 212, 138, 0.35);
+      --text: #eef4f8;
+      --muted: #9db0be;
+      --mint: #2ec27e;
+      --mint-bright: #43df96;
+      --mint-dim: rgba(46, 194, 126, 0.14);
+      --amber: #f5b642;
+      --radius: 14px;
+      --mono: "D2Coding", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Pretendard", "Noto Sans CJK KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(900px 480px at 50% -120px, rgba(46, 194, 126, 0.18), transparent 70%),
+        radial-gradient(600px 360px at 90% 10%, rgba(245, 182, 66, 0.08), transparent 70%),
+        var(--bg);
+      line-height: 1.65;
+    }
+
+    a { color: var(--mint-bright); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    /* Top Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(13, 18, 22, 0.8);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 62px;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+    }
+
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.92rem;
+    }
+
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover { color: var(--text); text-decoration: none; }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 48px;
+      text-align: center;
+    }
+
+    .hero-icon {
+      width: 88px;
+      height: 88px;
+      margin-bottom: 18px;
+      filter: drop-shadow(0 12px 26px rgba(46, 194, 126, 0.3));
+    }
+
+    .badges {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: var(--mint-dim);
+      color: var(--mint-bright);
+      border: 1px solid var(--border-strong);
+    }
+
+    .badge.neutral {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      border-color: var(--border);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 4.5vw, 3rem);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .hero p.lead {
+      max-width: 680px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #35d48a, #219e64);
+      color: #062115;
+      box-shadow: 0 10px 26px rgba(46, 194, 126, 0.28);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 14px 32px rgba(46, 194, 126, 0.38);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      border-color: rgba(255, 255, 255, 0.22);
+      background: #1e2a34;
+    }
+
+    .meta-strip {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    /* Sections */
+    section {
+      padding: 40px 0;
+    }
+
+    .section-title {
+      font-size: 1.55rem;
+      margin: 0 0 8px;
+      letter-spacing: -0.015em;
+    }
+
+    .section-sub {
+      margin: 0 0 24px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+
+    /* Download & Package Specs */
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 1.08rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 0.93rem;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    .spec-table tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .spec-table tr:last-child { border-bottom: none; }
+
+    .spec-table th {
+      text-align: left;
+      padding: 9px 10px 9px 0;
+      color: var(--muted);
+      font-weight: 500;
+      width: 36%;
+      white-space: nowrap;
+    }
+
+    .spec-table td {
+      padding: 9px 0;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      word-break: break-word;
+    }
+
+    /* Code Blocks with Copy */
+    .code-wrap {
+      position: relative;
+      background: #0b1014;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 10px 0 0;
+      overflow: hidden;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px 68px 14px 14px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: #d6f5e6;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .copy-btn.copied { color: var(--mint-bright); border-color: var(--mint); }
+
+    /* Feature Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
+      gap: 14px;
+    }
+
+    .feat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .feat-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .feat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .feat-num {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--mint-bright);
+      background: var(--mint-dim);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .feat-card h4 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .feat-card ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .feat-card li { margin-bottom: 4px; }
+
+    /* Changelog */
+    .changelog {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .changelog li {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+    }
+
+    .ver-tag {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.82rem;
+      color: var(--mint-bright);
+      background: var(--mint-dim);
+      padding: 2px 9px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 36px;
+      padding: 28px 0 42px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .hero { padding: 48px 0 32px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <img src="./icon.svg" alt="시나몬 애드온" />
+        <span>시나몬 애드온</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#download">다운로드</a>
+        <a href="#package">패키지 정보</a>
+        <a href="#features">13개 기능</a>
+        <a href="#changelog">변경 이력</a>
+        <a href="https://github.com/yundo-main/cinammon-addon" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <img class="hero-icon" src="./icon.svg" alt="시나몬 애드온 아이콘" />
+      <div class="badges">
+        <span class="badge">최신 버전 v0.2.7</span>
+        <span class="badge neutral">Linux Mint 22.x / Cinnamon 6.x</span>
+        <span class="badge neutral">Architecture: all (.deb)</span>
+        <span class="badge neutral">MIT License</span>
+      </div>
+      <h1>시나몬 애드온</h1>
+      <p class="lead">
+        Linux Mint Cinnamon <strong>시스템 설정</strong>에 통합되는 13가지 한국어·개발자 유틸리티.<br />
+        한영키·단축키·매크로·Google Drive·원격 데스크톱·배터리/CPU 오버레이·메모리 최적화를 한 곳에서 관리합니다.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/yundo-main/cinammon-addon/releases/latest/download/cinammon-addon_0.2.7_all.deb">
+          ⬇ .deb 패키지 다운로드 (v0.2.7)
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/yundo-main/cinammon-addon/releases" target="_blank" rel="noopener">
+          릴리스 목록 보기
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/yundo-main/cinammon-addon" target="_blank" rel="noopener">
+          GitHub 저장소
+        </a>
+      </div>
+      <div class="meta-strip">
+        <span>📦 패키지명: <code>cinammon-addon</code></span>
+        <span>⚖️ 경량 순수 Python3 + GTK3 (~75 KB)</span>
+        <span>🔐 allowlist 기반 <code>pkexec</code> 권한 상승</span>
+      </div>
+    </section>
+
+    <!-- Download & Install -->
+    <section id="download">
+      <h2 class="section-title">다운로드 및 설치 방법</h2>
+      <p class="section-sub">Debian/Ubuntu 표준 <code>.deb</code> 패키지로 제공되며, GDebi 더블클릭이나 <code>apt</code> 명령으로 간편하게 설치·업그레이드할 수 있습니다.</p>
+
+      <div class="split-grid">
+        <div class="card">
+          <h3>1. <code>.deb</code> 파일로 바로 설치 (추천)</h3>
+          <p>상단 버튼으로 <code>cinammon-addon_0.2.7_all.deb</code>를 내려받은 뒤 파일 관리자에서 더블클릭하거나 터미널에서 실행하세요.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" data-copy="sudo apt install -y ./cinammon-addon_0.2.7_all.deb">복사</button>
+            <pre>sudo apt install -y ./cinammon-addon_0.2.7_all.deb</pre>
+          </div>
+          <p style="margin-top:12px;">설치 후 <strong>앱 메뉴 → 시나몬 애드온</strong> 또는 아래 명령으로 실행합니다.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" data-copy="cinnamon-settings cinammon_addon">복사</button>
+            <pre>cinnamon-settings cinammon_addon</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>2. 소스에서 직접 빌드 &amp; 설치</h3>
+          <p>최신 개발 코드를 GitHub에서 받아 로컬에서 직접 <code>.deb</code>를 빌드할 수 있습니다.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" data-copy="git clone https://github.com/yundo-main/cinammon-addon.git
+cd cinammon-addon
+./scripts/build-deb.sh
+sudo apt install -y ./dist/cinammon-addon_0.2.7_all.deb">복사</button>
+            <pre>git clone https://github.com/yundo-main/cinammon-addon.git
+cd cinammon-addon
+./scripts/build-deb.sh
+sudo apt install -y ./dist/cinammon-addon_0.2.7_all.deb</pre>
+          </div>
+          <p style="margin-top:12px;">패키지 제거: <code>sudo apt remove cinammon-addon</code></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Package Spec -->
+    <section id="package">
+      <h2 class="section-title">패키지 상세 정보</h2>
+      <p class="section-sub">설치 시 시스템에 배치되는 파일 경로, 의존성 및 보안 설계입니다.</p>
+
+      <div class="split-grid">
+        <div class="card">
+          <h3>📦 패키지 메타데이터</h3>
+          <table class="spec-table">
+            <tr><th>패키지명</th><td>cinammon-addon</td></tr>
+            <tr><th>버전</th><td>0.2.7</td></tr>
+            <tr><th>아키텍처</th><td>all (CPU 무관)</td></tr>
+            <tr><th>필수 의존성</th><td>python3 (&gt;= 3.10), python3-gi, python3-xapp, python3-cairo, cinnamon, pkexec, curl</td></tr>
+            <tr><th>권장 패키지</th><td>xdotool, xclip, rclone, fuse3, flatpak</td></tr>
+            <tr><th>라이선스</th><td>MIT License</td></tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>📂 설치 경로 및 보안 구조</h3>
+          <table class="spec-table">
+            <tr><th>애플리케이션</th><td>/usr/share/cinammon-addon/</td></tr>
+            <tr><th>시스템 설정 모듈</th><td>/usr/share/cinnamon/cinnamon-settings/modules/cs_cinammon_addon.py</td></tr>
+            <tr><th>앱 메뉴 등록</th><td>/usr/share/applications/cinammon-addon.desktop</td></tr>
+            <tr><th>아이콘</th><td>/usr/share/icons/hicolor/scalable/apps/cinammon-addon.svg</td></tr>
+            <tr><th>사용자 설정</th><td>~/.config/cinammon-addon/</td></tr>
+            <tr><th>권한 상승</th><td>허용 목록(allowlist) 전용 privileged-helper.sh + pkexec</td></tr>
+          </table>
+          <p style="margin-top:12px;">
+            자세한 패키지 구조와 트러블슈팅은
+            <a href="https://github.com/yundo-main/cinammon-addon/blob/main/docs/package-guide.md" target="_blank" rel="noopener">패키지 상세 가이드</a> 및
+            <a href="https://github.com/yundo-main/cinammon-addon/blob/main/docs/chrome-remote-desktop-manual.md" target="_blank" rel="noopener">Chrome 원격 데스크톱 매뉴얼</a>을 참고하세요.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 13 Features -->
+    <section id="features">
+      <h2 class="section-title">포함된 13가지 기능</h2>
+      <p class="section-sub">시스템 설정 창 왼쪽 사이드바에서 각 기능을 바로 전환해 사용할 수 있습니다.</p>
+
+      <div class="features-grid">
+        <div class="feat-card">
+          <div class="feat-head"><h4>한영키 최적화</h4><span class="feat-num">01</span></div>
+          <ul>
+            <li>오른쪽 Alt(한영) · Ctrl(한자) XKB 매핑 즉시 반영</li>
+            <li>오른쪽 Menu 키(▤) 오입력 방지 비활성화</li>
+            <li>X11 키 길게 누르기 반복(Auto Repeat) 점검 및 자동 복구</li>
+            <li><code>fcitx5</code> 설치 · <code>im-config</code> 자동 전환 · 전환 지연 제거</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>단축키 관리</h4><span class="feat-num">02</span></div>
+          <ul>
+            <li>Windows 호환 프리셋 원클릭 적용 (<code>Win+Shift+S</code>, <code>Win+L</code>, <code>Win+R</code>)</li>
+            <li>소리 애플릿 <code>Win+Shift+S</code> 충돌 자동 해제</li>
+            <li>시스템 단축키 및 사용자 앱 전역 단축키 캡처 편집</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>매크로 편집</h4><span class="feat-num">03</span></div>
+          <ul>
+            <li>한글/멀티라인 텍스트 붙여넣기 (기존 클립보드 복원)</li>
+            <li>연속 키 조합 시퀀스 및 명령어 실행</li>
+            <li>토글 자동 반복 입력 (<code>백스페이스 토글</code> 프리셋 포함)</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>브라우저</h4><span class="feat-num">04</span></div>
+          <ul>
+            <li>Google Chrome · Naver Whale 설치 및 최신 버전 확인</li>
+            <li>공식 APT 저장소 자동 등록, 원클릭 업데이트 · 제거</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>Antigravity IDE</h4><span class="feat-num">05</span></div>
+          <ul>
+            <li>로컬 <code>.deb</code>, <code>.tar.*</code>, <code>.zip</code>, <code>.AppImage</code>, 폴더 설치</li>
+            <li>앱 메뉴 바로가기 자동 생성 및 빠른 실행 · 제거</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>Google Drive</h4><span class="feat-num">06</span></div>
+          <ul>
+            <li><code>rclone</code> + <code>systemd --user</code> 기반 <code>~/GoogleDrive</code> 마운트</li>
+            <li>Nemo 탐색기 사이드바 자동 표시 및 로그인 시 자동 연결</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>원격 데스크톱</h4><span class="feat-num">07</span></div>
+          <ul>
+            <li>Mint 22.x <code>libxtst6</code> 호환 리패키징 설치 + <code>apt-mark hold</code></li>
+            <li>현재 실제 화면(<code>:0</code>) 실시간 공유 패치 및 자동 재시도</li>
+            <li>부팅 직후 원격 대기용 LightDM 자동 로그인 + 자동 화면 잠금</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>작업관리자</h4><span class="feat-num">08</span></div>
+          <ul>
+            <li><code>Ctrl+Shift+Esc</code> 전역 단축키 원클릭 등록</li>
+            <li>시스템 감시 · Mission Center(Flatpak) · <code>btop</code> · <code>htop</code> 연동</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>메모리 최적화</h4><span class="feat-num">09</span></div>
+          <ul>
+            <li>RAM · 캐시 · 스왑 · ZRAM 현황 및 TOP 8 프로세스 표시</li>
+            <li>원클릭 페이지 캐시 정리, 안전 스왑 회수, ZRAM(<code>zstd</code>) 구성</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>시스템 오버레이</h4><span class="feat-num">10</span></div>
+          <ul>
+            <li>CPU · 메모리 미니 그래프, 온도, 디스크, <strong>배터리 상태</strong> 표시</li>
+            <li>반투명 GTK3+Cairo 위젯, 드래그 위치 저장, 로그인 자동 실행</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>폰트 관리</h4><span class="feat-num">11</span></div>
+          <ul>
+            <li>Pretendard · D2Coding(GitHub 최신) · 나눔 · 본고딕 · JetBrains Mono</li>
+            <li>Cinnamon 폰트 프리셋 적용, 실시간 미리보기, 로컬 폰트 설치</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>바탕화면 아이콘</h4><span class="feat-num">12</span></div>
+          <ul>
+            <li>주요 앱 원클릭 바로가기 생성 및 아이콘 지정</li>
+            <li>사용자 명령어 · URL · 폴더 바로가기 및 Nemo 신뢰 자동 부여</li>
+          </ul>
+        </div>
+
+        <div class="feat-card">
+          <div class="feat-head"><h4>프로그램 삭제</h4><span class="feat-num">13</span></div>
+          <ul>
+            <li>APT(<code>.deb</code>) · Flatpak · 로컬 앱 통합 검색 및 필터</li>
+            <li>핵심 시스템 패키지 보호, 일반/완전 삭제(<code>purge</code>) 지원</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Changelog -->
+    <section id="changelog">
+      <h2 class="section-title">최근 변경 이력</h2>
+      <p class="section-sub">주요 기능 추가 및 안정성 개선 내역입니다.</p>
+      <ul class="changelog">
+        <li><span class="ver-tag">v0.2.7</span><span>앱 이름을 <strong>시나몬 애드온</strong>으로 변경, 전용 SVG 아이콘 적용 및 패키지 설명·다운로드 페이지 추가</span></li>
+        <li><span class="ver-tag">v0.2.6</span><span>원격 데스크톱 탭에 <strong>부팅 직후 원격 접속 설정</strong>(LightDM 자동 로그인 + 자동 화면 잠금) 옵션 추가</span></li>
+        <li><span class="ver-tag">v0.2.5</span><span>X11 키 길게 누르기 반복(<code>xset r on</code>) 상태 점검·자동 복구 및 CRD <code>:0</code> 부팅 재시도 설정 추가</span></li>
+        <li><span class="ver-tag">v0.2.4</span><span>매크로 편집기에 토글 자동 반복 키 입력(<code>repeat</code>) 유형 및 <code>백스페이스 토글</code> 프리셋 추가</span></li>
+        <li><span class="ver-tag">v0.2.3</span><span>바탕화면 시스템 오버레이에 배터리 잔량·충전 상태·예상 남은 시간 표시 추가 (<code>BAT*</code>/<code>CMB0</code> 호환)</span></li>
+        <li><span class="ver-tag">v0.2.2</span><span>한영키 최적화 탭에 오른쪽 <code>Menu</code> 키(▤) 오입력 방지 비활성화 토글 추가</span></li>
+        <li><span class="ver-tag">v0.2.1</span><span><code>fcitx5</code> 설치 완료 시 <code>im-config -n fcitx5</code> 자동 전환 및 즉시 시작 지원</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://github.com/yundo-main/cinammon-addon" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/yundo-main/cinammon-addon/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/yundo-main/cinammon-addon/blob/main/docs/package-guide.md" target="_blank" rel="noopener">패키지 가이드</a>
+        <a href="https://github.com/yundo-main/cinammon-addon/blob/main/docs/chrome-remote-desktop-manual.md" target="_blank" rel="noopener">원격 데스크톱 매뉴얼</a>
+      </div>
+      <div>시나몬 애드온 (<code>cinammon-addon</code>) · MIT License · Linux Mint / Cinnamon</div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const text = btn.getAttribute('data-copy') || '';
+        try {
+          await navigator.clipboard.writeText(text);
+          const orig = btn.textContent;
+          btn.textContent = '복사됨';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('copied');
+          }, 1500);
+        } catch (_e) {
+          btn.textContent = '선택 복사';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+# 시나몬 애드온 (`cinammon-addon`) 패키지 설명 및 다운로드 가이드
+
+Linux Mint 22.x (Cinnamon 6.x)용 통합 환경설정 애드온 **`.deb` 패키지**의 다운로드, 설치, 내부 구성 및 제거 안내 문서입니다.
+
+- **웹 다운로드 페이지 (GitHub Pages)**: https://yundo-main.github.io/cinammon-addon/
+- **GitHub Releases**: https://github.com/yundo-main/cinammon-addon/releases
+- **최신 `.deb` 직접 다운로드**: https://github.com/yundo-main/cinammon-addon/releases/latest/download/cinammon-addon_0.2.7_all.deb
+
+---
+
+## 1. 패키지 사양
+
+| 항목 | 내용 |
+|---|---|
+| 패키지명 | `cinammon-addon` |
+| 현재 버전 | `0.2.7` |
+| 아키텍처 | `all` (순수 Python 3 + GTK 3, x86_64 / ARM 무관) |
+| 패키지 크기 | 약 75 KB |
+| 필수 의존성 | `python3 (>= 3.10)`, `python3-gi`, `python3-xapp`, `python3-cairo`, `cinnamon`, `pkexec \| policykit-1`, `curl` |
+| 권장 패키지 | `xdotool`, `xclip`, `rclone`, `fuse3`, `flatpak` *(각 기능 탭에서 원클릭 설치 가능)* |
+| 라이선스 | MIT License |
+
+---
+
+## 2. 다운로드 및 설치 방법
+
+### 방법 A: 릴리스 `.deb` 다운로드 후 설치 (추천)
+
+1. [GitHub Releases](https://github.com/yundo-main/cinammon-addon/releases/latest)에서 `cinammon-addon_0.2.7_all.deb`를 다운로드합니다.
+2. 파일 관리자에서 더블클릭(GDebi)하여 **패키지 설치**를 누르거나 터미널에서 설치합니다:
+   ```bash
+   sudo apt install -y ~/다운로드/cinammon-addon_0.2.7_all.deb
+   ```
+
+### 방법 B: GitHub 소스에서 직접 `.deb` 빌드
+
+```bash
+git clone https://github.com/yundo-main/cinammon-addon.git
+cd cinammon-addon
+./scripts/build-deb.sh
+sudo apt install -y ./dist/cinammon-addon_0.2.7_all.deb
+```
+
+### 업그레이드 및 제거
+
+```bash
+# 새 버전 .deb로 업그레이드
+sudo apt install -y ./cinammon-addon_<새버전>_all.deb
+
+# 패키지 제거 (사용자 설정 ~/.config/cinammon-addon 은 유지)
+sudo apt remove cinammon-addon
+```
+
+---
+
+## 3. 설치되는 파일 경로
+
+| 경로 | 역할 |
+|---|---|
+| `/usr/share/cinammon-addon/` | 애드온 Python 패키지, 헬퍼 스크립트, 내장 매뉴얼 |
+| `/usr/share/cinnamon/cinnamon-settings/modules/cs_cinammon_addon.py` | Cinnamon 시스템 설정 모듈 심볼릭 링크 |
+| `/usr/share/applications/cinammon-addon.desktop` | 앱 메뉴 바로가기 (**시나몬 애드온**) |
+| `/usr/share/icons/hicolor/scalable/apps/cinammon-addon.svg` | 전용 벡터(SVG) 앱 아이콘 |
+| `/usr/share/pixmaps/cinammon-addon.svg` | 구형 아이콘 조회 폴백 |
+
+### 사용자 데이터 경로 (홈 폴더)
+
+| 경로 | 용도 |
+|---|---|
+| `~/.config/cinammon-addon/macros.json` | 저장된 매크로 목록 |
+| `~/.config/cinammon-addon/overlay.json` | 바탕화면 시스템 오버레이 설정(위치·투명도·표시 항목) |
+| `~/.config/autostart/cinammon-addon-*.desktop` | 오버레이·Menu 키 비활성화·키 반복 복구·자동 화면 잠금 로그인 자동실행 |
+
+---
+
+## 4. 권한 및 보안 설계
+
+- 일반 UI 조회·GSettings·매크로·오버레이·바탕화면 아이콘은 **관리자 권한 없이** 사용자 권한으로 동작합니다.
+- APT 패키지 설치/제거, ZRAM/`sysctl` 튜닝, Chrome Remote Desktop `:0` 패치, LightDM 자동 로그인 등 루트 권한이 필요한 작업만 `pkexec`를 통해 허용 목록(allowlist) 스크립트(`/usr/share/cinammon-addon/scripts/privileged-helper.sh`)로 실행되며, 모든 사용자 입력값은 정규식 검증 후 처리됩니다.
+
+---
+
+## 5. 실행 방법
+
+- **앱 메뉴**: `시나몬 애드온` 검색 후 실행
+- **시스템 설정**: `시스템 설정 → 기본 설정 → 시나몬 애드온`
+- **터미널**:
+  ```bash
+  cinnamon-settings cinammon_addon
+  ```
