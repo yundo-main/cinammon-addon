@@ -24,12 +24,16 @@ trap cleanup EXIT
 APP_DIR="${STAGE_DIR}/usr/share/${PKG_NAME}"
 CS_MOD_DIR="${STAGE_DIR}/usr/share/cinnamon/cinnamon-settings/modules"
 DESKTOP_DIR="${STAGE_DIR}/usr/share/applications"
+ICON_HICOLOR_DIR="${STAGE_DIR}/usr/share/icons/hicolor/scalable/apps"
+PIXMAPS_DIR="${STAGE_DIR}/usr/share/pixmaps"
 
 mkdir -p \
     "${STAGE_DIR}/DEBIAN" \
     "${APP_DIR}" \
     "${CS_MOD_DIR}" \
     "${DESKTOP_DIR}" \
+    "${ICON_HICOLOR_DIR}" \
+    "${PIXMAPS_DIR}" \
     "${DIST_DIR}"
 
 chmod 755 "${STAGE_DIR}" "${STAGE_DIR}/DEBIAN"
@@ -40,6 +44,12 @@ cp -a "${PROJECT_ROOT}/README.md" "${APP_DIR}/"
 cp -a "${PROJECT_ROOT}/cinammon_addon" "${APP_DIR}/"
 cp -a "${PROJECT_ROOT}/scripts" "${APP_DIR}/"
 cp -a "${PROJECT_ROOT}/docs" "${APP_DIR}/"
+cp -a "${PROJECT_ROOT}/assets" "${APP_DIR}/"
+
+# Install scalable app icon into standard Freedesktop icon paths
+cp -a "${PROJECT_ROOT}/assets/cinammon-addon.svg" "${ICON_HICOLOR_DIR}/cinammon-addon.svg"
+cp -a "${PROJECT_ROOT}/assets/cinammon-addon.svg" "${PIXMAPS_DIR}/cinammon-addon.svg"
+chmod 644 "${ICON_HICOLOR_DIR}/cinammon-addon.svg" "${PIXMAPS_DIR}/cinammon-addon.svg"
 
 # Remove any __pycache__ / *.pyc / build-deb.sh from packaged runtime payload
 find "${APP_DIR}" -type d -name "__pycache__" -exec rm -rf {} +
@@ -60,11 +70,11 @@ cat <<'EOF' > "${DESKTOP_DIR}/cinammon-addon.desktop"
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=한국어 유틸리티 애드온
-Name[en]=Korean Utility Addon (Cinnamon)
+Name=시나몬 애드온
+Name[en]=Cinnamon Addon
 Comment=한영키, 단축키, 매크로, 브라우저, Antigravity, Google Drive, 원격 데스크톱, 메모리, 오버레이, 폰트, 바탕화면, 프로그램 삭제
 Exec=cinnamon-settings cinammon_addon
-Icon=preferences-system
+Icon=cinammon-addon
 Terminal=false
 Categories=Settings;System;
 StartupNotify=true
@@ -83,13 +93,13 @@ Installed-Size: ${INSTALLED_SIZE_KB}
 Depends: python3 (>= 3.10), python3-gi, python3-xapp, python3-cairo, cinnamon, pkexec | policykit-1, curl
 Recommends: xdotool, xclip, rclone, fuse3, flatpak
 Maintainer: yundo-main <yundo-main@users.noreply.github.com>
-Description: Korean Utility Addon for Linux Mint Cinnamon System Settings
+Description: Cinnamon Addon for Linux Mint System Settings
  A unified Cinnamon System Settings module providing 13 Korean user and
  developer utilities: Hangul toggle optimization, Windows-style shortcuts,
  macro editor, Chrome/Whale installer, Antigravity IDE local installer,
- Google Drive mount, Chrome Remote Desktop (:0 live sharing), task manager,
- memory optimizer, desktop CPU/RAM overlay, font manager, desktop icon
- creator, and safe program uninstaller.
+ Google Drive mount, Chrome Remote Desktop (:0 live sharing & auto-login),
+ task manager, memory optimizer, desktop CPU/RAM/Battery overlay, font
+ manager, desktop icon creator, and safe program uninstaller.
 EOF
 
 cat <<'EOF' > "${STAGE_DIR}/DEBIAN/postinst"
@@ -97,6 +107,9 @@ cat <<'EOF' > "${STAGE_DIR}/DEBIAN/postinst"
 set -e
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
 exit 0
 EOF
@@ -107,6 +120,9 @@ cat <<'EOF' > "${STAGE_DIR}/DEBIAN/postrm"
 set -e
 if command -v update-desktop-database >/dev/null 2>&1; then
     update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
 exit 0
 EOF

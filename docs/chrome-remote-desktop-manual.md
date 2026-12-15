@@ -21,13 +21,14 @@ Linux Mint 22.x에서 최신 `chrome-remote-desktop`을 설치·실행할 때 �
 
 ## 2. 애드온에서 간편 설정하기 (추천)
 
-**시스템 설정 → 한국어 유틸리티 애드온 → 원격 데스크톱** 메뉴에서 아래 순서로 진행할 수 있습니다.
+**시스템 설정 → 시나몬 애드온 → 원격 데스크톱** 메뉴에서 아래 순서로 진행할 수 있습니다.
 
 1. **`CRD 설치 (Mint 호환)`** 클릭 → 공식 `.deb` 다운로드·`libxtst6` 호환 리패키징·`apt-mark hold`·그룹 추가·`Xwrapper` 설정을 한 번에 완료
-2. **`현재 화면(:0) 실시간 공유 적용`** 클릭 → `shared_lib.py` 백업(`.orig`) 및 `:0` 직결 패치 적용
-3. **`원격 등록 페이지 열기 (Headless)`** 클릭 → Google 로그인 후 **시작 → 다음 → 승인** → `Debian Linux` 명령 복사
-4. 터미널에 붙여넣고 6자리 PIN 설정 (또는 `--pin=원하는PIN` 추가)
-5. 애드온에서 **`서비스 시작/재시작`** 클릭 후 `active` 상태 확인
+2. **`현재 화면(:0) 실시간 공유 적용`** 클릭 → `shared_lib.py` 백업(`.orig`), `:0` 직결 패치, **부팅 후 로그인 대기 자동 재시도 및 키 반복 복구(`display0-restart.conf`)**까지 한 번에 적용
+3. *(선택)* **부팅 직후 원격 접속 설정**에서 **`자동 로그인 + 잠금 켜기 (추천)`** 또는 **`자동 로그인만 켜기`** 선택 → PC 전원만 켜도 15초 내 원격 온라인 대기
+4. **`원격 등록 페이지 열기 (Headless)`** 클릭 → Google 로그인 후 **시작 → 다음 → 승인** → `Debian Linux` 명령 복사
+5. 터미널에 붙여넣고 6자리 PIN 설정 (또는 `--pin=원하는PIN` 추가)
+6. 애드온에서 **`서비스 시작/재시작`** 클릭 후 `active` 상태 확인
 
 ---
 
@@ -85,6 +86,48 @@ chmod 755 ~/.chrome-remote-desktop-session
 ```
 
 > 원본 가상 세션(`:20`) 방식으로 되돌리려면 `sudo cp /opt/google/chrome-remote-desktop/shared_lib.py.orig /opt/google/chrome-remote-desktop/shared_lib.py` 후 서비스를 재시작하면 됩니다.
+
+### 3-3-1. 재부팅 후 자동 재시도 및 키 반복(`Auto Repeat`) 복구 설정
+
+부팅 직후 LightDM 로그인 화면 단계에서는 `~/.Xauthority`가 아직 갱신되지 않아 `:0` 연결이 일시 실패할 수 있으며, CRD가 `:0`에 붙을 때 X11 `Auto Repeat`(백스페이스 꾹 누르기 등)를 끌 수 있습니다. 아래 systemd drop-in을 추가하면 로그인 완료 후 10초 이내 자동 연결되고 키 반복도 자동 복구됩니다.
+
+```bash
+sudo mkdir -p /etc/systemd/system/chrome-remote-desktop@.service.d
+sudo tee /etc/systemd/system/chrome-remote-desktop@.service.d/display0-restart.conf > /dev/null <<'EOF'
+[Unit]
+StartLimitIntervalSec=0
+
+[Service]
+Restart=on-failure
+RestartSec=10
+ExecStartPost=-/bin/sh -c 'sleep 4 && DISPLAY=:0 XAUTHORITY=/home/%i/.Xauthority xset r on'
+EOF
+sudo systemctl daemon-reload
+```
+
+### 3-3-2. 로그인 전(부팅 직후) 원격 접속 대기 구성 (선택)
+
+PC 전원만 켜고 수동 로그인하지 않아도 외부에서 접속하려면 **LightDM 자동 로그인**과 **로그인 직후 자동 화면 잠금**을 함께 구성합니다. (시나몬 애드온 → **원격 데스크톱** 탭에서 원클릭 전환 가능)
+
+```bash
+# 1) LightDM 자동 로그인
+sudo tee /etc/lightdm/lightdm.conf.d/80-cinammon-addon-autologin.conf > /dev/null <<EOF
+[Seat:*]
+autologin-user=${USER}
+autologin-user-timeout=0
+EOF
+
+# 2) 로그인 2초 후 자동 화면 잠금 (물리 보안 유지)
+mkdir -p ~/.config/autostart
+cat <<'EOF' > ~/.config/autostart/cinammon-addon-lock-on-login.desktop
+[Desktop Entry]
+Type=Application
+Name=Cinammon Addon - Lock Screen on Login
+Exec=sh -c 'sleep 2 && cinnamon-screensaver-command -l'
+X-GNOME-Autostart-enabled=true
+NoDisplay=true
+EOF
+```
 
 ### 3-4. 호스트 등록 및 서비스 활성화
 

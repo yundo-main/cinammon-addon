@@ -22,3 +22,8 @@ if [[ -d "${INSTALL_DIR}" ]]; then
     rm -rf "${INSTALL_DIR}"
     echo "[완료] 설치 디렉터리 제거: ${INSTALL_DIR}"
 fi
+
+rm -f /usr/share/icons/hicolor/scalable/apps/cinammon-addon.svg /usr/share/pixmaps/cinammon-addon.svg
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi

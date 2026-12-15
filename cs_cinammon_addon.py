@@ -54,18 +54,25 @@ class Module:
     comment = "한영키, 브라우저, Antigravity, Google Drive, 작업관리자, 매크로, 폰트, 바탕화면, 프로그램 삭제"
 
     def __init__(self, content_box):
+        # Ensure custom SVG icon resolves even in --dev symlink mode
+        assets_dir = os.path.join(_MODULE_DIR, "assets")
+        if os.path.isdir(assets_dir):
+            icon_theme = Gtk.IconTheme.get_default()
+            if icon_theme is not None:
+                icon_theme.append_search_path(assets_dir)
+
         keywords = (
-            "hangul, korean, fcitx5, chrome, whale, antigravity, ide, "
+            "cinnamon, addon, hangul, korean, fcitx5, chrome, whale, antigravity, ide, "
             "gdrive, google drive, rclone, task manager, monitor, htop, btop, macro, hotkey, "
             "font, pretendard, d2coding, nanum, noto, desktop, icon, shortcut, launcher, "
-            "uninstall, remove, delete, program, app, overlay, cpu, memory, ram, widget, zram, swappiness, cache, "
-            "remote, chrome remote desktop, crd, vnc, "
-            "한영, 입력기, 크롬, 웨일, 구글드라이브, 안티그래비티, 작업관리자, 매크로, 단축키, "
-            "폰트, 글꼴, 바탕화면, 아이콘, 바로가기, 프로그램, 삭제, 제거, 오버레이, 메모리, 최적화, 스왑, 원격, 데스크톱, cpu"
+            "uninstall, remove, delete, program, app, overlay, cpu, memory, ram, battery, widget, zram, swappiness, cache, "
+            "remote, chrome remote desktop, crd, vnc, autologin, "
+            "시나몬, 애드온, 한영, 입력기, 크롬, 웨일, 구글드라이브, 안티그래비티, 작업관리자, 매크로, 단축키, "
+            "폰트, 글꼴, 바탕화면, 아이콘, 바로가기, 프로그램, 삭제, 제거, 오버레이, 배터리, 메모리, 최적화, 스왑, 원격, 데스크톱, 자동로그인, cpu"
         )
         side_page = SidePage(
-            "한국어 유틸리티 애드온",
-            "preferences-system",
+            "시나몬 애드온",
+            "cinammon-addon",
             keywords,
             content_box,
             module=self,

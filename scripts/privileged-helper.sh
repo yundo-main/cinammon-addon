@@ -449,6 +449,34 @@ EOF
         esac
         ;;
 
+    set-lightdm-autologin)
+        MODE="${1:-}"
+        TARGET_USER="${2:-}"
+        if [[ "$MODE" != "enable" && "$MODE" != "disable" ]]; then
+            echo "[오류] 지원하지 않는 모드입니다 (enable|disable): ${MODE}" >&2
+            exit 1
+        fi
+        if [[ ! "$TARGET_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || ! id -u "$TARGET_USER" >/dev/null 2>&1; then
+            echo "[오류] 올바르지 않은 사용자 이름입니다: ${TARGET_USER}" >&2
+            exit 1
+        fi
+        CONF_DIR="/etc/lightdm/lightdm.conf.d"
+        CONF_FILE="${CONF_DIR}/80-cinammon-addon-autologin.conf"
+        if [[ "$MODE" == "enable" ]]; then
+            mkdir -p "$CONF_DIR"
+            cat <<EOF > "$CONF_FILE"
+[Seat:*]
+autologin-user=${TARGET_USER}
+autologin-user-timeout=0
+EOF
+            chmod 644 "$CONF_FILE"
+            echo "[완료] LightDM 자동 로그인 활성화 (${TARGET_USER}): ${CONF_FILE}"
+        else
+            rm -f "$CONF_FILE"
+            echo "[완료] LightDM 자동 로그인 설정 파일 제거: ${CONF_FILE}"
+        fi
+        ;;
+
     *)
         echo "[오류] 지원하지 않는 작업입니다: ${ACTION}" >&2
         exit 2

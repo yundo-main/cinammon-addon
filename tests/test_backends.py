@@ -628,6 +628,37 @@ class TestCrdBackend(unittest.TestCase):
         with self.assertRaises(ValueError):
             crd.build_service_cmd("invalid-action")
 
+    def test_lightdm_autologin_detection_and_lock_on_login(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            conf_dir = root / "lightdm.conf.d"
+            conf_dir.mkdir()
+            main_conf = root / "lightdm.conf"
+            self.assertFalse(crd.is_lightdm_autologin_enabled("alice", conf_dir=conf_dir, main_conf=main_conf))
+
+            (conf_dir / "80-cinammon-addon-autologin.conf").write_text(
+                "[Seat:*]\nautologin-user=alice\nautologin-user-timeout=0\n",
+                encoding="utf-8",
+            )
+            self.assertTrue(crd.is_lightdm_autologin_enabled("alice", conf_dir=conf_dir, main_conf=main_conf))
+            self.assertFalse(crd.is_lightdm_autologin_enabled("bob", conf_dir=conf_dir, main_conf=main_conf))
+
+            home = root / "home"
+            self.assertFalse(crd.is_lock_on_login_enabled(home))
+            ok_on, _ = crd.set_lock_on_login(True, home_dir=home)
+            self.assertTrue(ok_on)
+            self.assertTrue(crd.is_lock_on_login_enabled(home))
+            self.assertIn("cinnamon-screensaver-command -l", crd.get_lock_on_login_path(home).read_text(encoding="utf-8"))
+
+            ok_off, _ = crd.set_lock_on_login(False, home_dir=home)
+            self.assertTrue(ok_off)
+            self.assertFalse(crd.is_lock_on_login_enabled(home))
+
+        cmd_en = crd.build_lightdm_autologin_cmd(True, username="alice")
+        self.assertIn("set-lightdm-autologin", cmd_en)
+        self.assertIn("enable", cmd_en)
+        self.assertIn("alice", cmd_en)
+
 
 if __name__ == "__main__":
     unittest.main()

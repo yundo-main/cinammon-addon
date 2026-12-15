@@ -15,6 +15,10 @@ CRD_SHARED_LIB = Path("/opt/google/chrome-remote-desktop/shared_lib.py")
 CRD_SESSION_FILE = Path.home() / ".chrome-remote-desktop-session"
 CRD_CONFIG_DIR = Path.home() / ".config" / "chrome-remote-desktop"
 XWRAPPER_CONFIG = Path("/etc/X11/Xwrapper.config")
+LIGHTDM_CONF_DIR = Path("/etc/lightdm/lightdm.conf.d")
+LIGHTDM_MAIN_CONF = Path("/etc/lightdm/lightdm.conf")
+LIGHTDM_AUTOLOGIN_CONF = LIGHTDM_CONF_DIR / "80-cinammon-addon-autologin.conf"
+LOCK_ON_LOGIN_AUTOSTART_NAME = "cinammon-addon-lock-on-login.desktop"
 MANUAL_DOC_PATH = PROJECT_ROOT / "docs" / "chrome-remote-desktop-manual.md"
 DISPLAY0_PATCH_MARKER = "Attaching Chrome Remote Desktop directly to existing display :0."
 
@@ -35,6 +39,8 @@ class CrdStatus:
     xwrapper_anybody: bool
     session_script_ready: bool
     active_host_display: Optional[str]
+    lightdm_autologin_enabled: bool = False
+    lock_on_login_enabled: bool = False
 
 
 def current_username() -> str:
@@ -70,6 +76,72 @@ def is_xwrapper_anybody(xwrapper_path: Path = XWRAPPER_CONFIG) -> bool:
     except OSError:
         pass
     return False
+
+
+def is_lightdm_autologin_enabled(
+    username: Optional[str] = None,
+    conf_dir: Path = LIGHTDM_CONF_DIR,
+    main_conf: Path = LIGHTDM_MAIN_CONF,
+) -> bool:
+    """Detect whether LightDM autologin-user is configured (for username or any non-empty user)."""
+    files: list[Path] = []
+    if main_conf.is_file():
+        files.append(main_conf)
+    if conf_dir.is_dir():
+        files.extend(sorted(conf_dir.glob("*.conf")))
+
+    autologin_user: Optional[str] = None
+    for cfg in files:
+        try:
+            for raw_line in cfg.read_text(encoding="utf-8", errors="ignore").splitlines():
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                if k.strip() == "autologin-user":
+                    autologin_user = v.strip()
+        except OSError:
+            continue
+
+    if not autologin_user:
+        return False
+    if username:
+        return autologin_user == username
+    return True
+
+
+def get_lock_on_login_path(home_dir: Optional[Path] = None) -> Path:
+    home = home_dir or Path.home()
+    return home / ".config" / "autostart" / LOCK_ON_LOGIN_AUTOSTART_NAME
+
+
+def is_lock_on_login_enabled(home_dir: Optional[Path] = None) -> bool:
+    return get_lock_on_login_path(home_dir).exists()
+
+
+def set_lock_on_login(enabled: bool, home_dir: Optional[Path] = None) -> tuple[bool, str]:
+    """Enable or disable automatic Cinnamon screen lock right after login."""
+    path = get_lock_on_login_path(home_dir)
+    try:
+        if enabled:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            entry = (
+                "[Desktop Entry]\n"
+                "Type=Application\n"
+                "Name=Cinammon Addon - Lock Screen on Login\n"
+                "Comment=Lock Cinnamon screen right after auto-login so Remote Desktop (:0) is ready while keeping physical access locked\n"
+                "Exec=sh -c 'sleep 2 && cinnamon-screensaver-command -l'\n"
+                "X-GNOME-Autostart-enabled=true\n"
+                "NoDisplay=true\n"
+            )
+            path.write_text(entry, encoding="utf-8")
+            path.chmod(0o644)
+            return True, f"로그인 직후 자동 화면 잠금을 활성화했습니다: {path}"
+        if path.exists():
+            path.unlink()
+        return True, "로그인 직후 자동 화면 잠금을 해제했습니다."
+    except OSError as exc:
+        return False, f"자동 화면 잠금 설정 실패: {exc}"
 
 
 def _detect_active_host_display() -> Optional[str]:
@@ -121,6 +193,8 @@ def get_status(
         xwrapper_anybody=is_xwrapper_anybody(xwrapper_path),
         session_script_ready=session_ready,
         active_host_display=_detect_active_host_display(),
+        lightdm_autologin_enabled=is_lightdm_autologin_enabled(user),
+        lock_on_login_enabled=is_lock_on_login_enabled(),
     )
 
 
@@ -168,6 +242,11 @@ def build_service_cmd(action: str, username: Optional[str] = None) -> list[str]:
     if action not in ("start", "restart", "stop", "enable", "disable", "enable-now"):
         raise ValueError(f"지원하지 않는 서비스 동작입니다: {action}")
     return build_privileged_cmd("crd-service", action, username or current_username())
+
+
+def build_lightdm_autologin_cmd(enabled: bool, username: Optional[str] = None) -> list[str]:
+    mode = "enable" if enabled else "disable"
+    return build_privileged_cmd("set-lightdm-autologin", mode, username or current_username())
 
 
 def open_url(url: str) -> bool:

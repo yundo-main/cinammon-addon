@@ -283,11 +283,11 @@ def create_quick_preset(preset_key: str, desktop_dir: Optional[Path] = None) -> 
     """Create a one-click desktop shortcut for commonly used tools."""
     if preset_key == "addon":
         return create_desktop_shortcut(
-            name="한국어 유틸리티 애드온",
+            name="시나몬 애드온",
             kind="command",
             target="cinnamon-settings cinammon_addon",
-            icon="preferences-system",
-            comment="Cinnamon 한국어 유틸리티 환경설정",
+            icon="cinammon-addon",
+            comment="Linux Mint Cinnamon 통합 애드온 환경설정",
             desktop_dir=desktop_dir,
         )
     if preset_key == "chrome":

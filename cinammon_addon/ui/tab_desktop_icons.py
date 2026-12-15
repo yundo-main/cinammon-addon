@@ -45,7 +45,7 @@ def build_desktop_icons_tab() -> SettingsPage:
     preset_grid.set_column_spacing(6)
 
     quick_items = [
-        ("addon", "한국어 유틸리티 애드온"),
+        ("addon", "시나몬 애드온"),
         ("chrome", "Google Chrome"),
         ("whale", "Naver Whale"),
         ("antigravity", "Antigravity IDE"),

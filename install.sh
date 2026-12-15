@@ -37,6 +37,7 @@ else
     cp -a "${SCRIPT_DIR}/cinammon_addon" "${INSTALL_DIR}/"
     cp -a "${SCRIPT_DIR}/scripts" "${INSTALL_DIR}/"
     cp -a "${SCRIPT_DIR}/docs" "${INSTALL_DIR}/"
+    cp -a "${SCRIPT_DIR}/assets" "${INSTALL_DIR}/"
     chmod +x "${INSTALL_DIR}/cs_cinammon_addon.py"
     chmod +x "${INSTALL_DIR}/scripts/privileged-helper.sh"
     chmod +x "${INSTALL_DIR}/scripts/run-macro.py"
@@ -45,6 +46,13 @@ else
     echo "[완료] 시스템 설치가 완료되었습니다:"
     echo "  설치 경로: ${INSTALL_DIR}"
     echo "  모듈 링크: ${MODULE_LINK}"
+fi
+
+# Install scalable custom app icon
+install -Dm644 "${SCRIPT_DIR}/assets/cinammon-addon.svg" /usr/share/icons/hicolor/scalable/apps/cinammon-addon.svg
+install -Dm644 "${SCRIPT_DIR}/assets/cinammon-addon.svg" /usr/share/pixmaps/cinammon-addon.svg
+if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+    gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
 
 echo ""
