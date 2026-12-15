@@ -5,15 +5,17 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import shutil
 import signal
 import sys
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Optional
 
-from .runner import PROJECT_ROOT, launch_detached
+from .runner import PROJECT_ROOT, launch_detached, run_sync
 
 CONFIG_DIR = Path.home() / ".config" / "cinammon-addon"
 OVERLAY_CONFIG_FILE = CONFIG_DIR / "overlay.json"
@@ -217,7 +219,81 @@ def _read_sysfs_int(path: Path) -> Optional[int]:
         return None
 
 
-def read_battery_info(power_supply_root: Path = Path("/sys/class/power_supply")) -> Optional[BatteryInfo]:
+_UPOWER_CACHE: dict[str, object] = {
+    "device": None,
+    "checked_device": False,
+    "last_ts": 0.0,
+    "last_status": "",
+    "last_min": None,
+}
+
+
+def parse_upower_remaining_minutes(upower_text: str, status: str) -> Optional[int]:
+    """Parse `time to empty` (Discharging) or `time to full` (Charging) from `upower -i` output."""
+    if status == "Discharging":
+        key = r"time to empty"
+    elif status == "Charging":
+        key = r"time to full"
+    else:
+        return None
+
+    m = re.search(rf"{key}\s*:\s*([\d.]+)\s*(hours?|minutes?|seconds?)", upower_text, re.IGNORECASE)
+    if not m:
+        return None
+    try:
+        val = float(m.group(1))
+    except ValueError:
+        return None
+    unit = m.group(2).lower()
+    if unit.startswith("hour"):
+        mins = int(round(val * 60.0))
+    elif unit.startswith("min"):
+        mins = int(round(val))
+    else:
+        mins = 1 if val >= 30.0 else 0
+    return mins if 1 <= mins <= 48 * 60 else None
+
+
+def _read_upower_remaining_minutes(status: str) -> Optional[int]:
+    """Throttled upower fallback when sysfs power_now/current_now is momentarily 0 or noisy."""
+    if status not in ("Charging", "Discharging") or not shutil.which("upower"):
+        return None
+
+    now = time.monotonic()
+    if (
+        _UPOWER_CACHE["last_status"] == status
+        and (now - float(_UPOWER_CACHE["last_ts"])) < 10.0
+    ):
+        cached = _UPOWER_CACHE["last_min"]
+        return cached if isinstance(cached, int) else None
+
+    if not _UPOWER_CACHE["checked_device"]:
+        _UPOWER_CACHE["checked_device"] = True
+        res = run_sync(["upower", "-e"], timeout=3)
+        if res.ok:
+            for line in res.stdout.splitlines():
+                dev = line.strip()
+                low = dev.lower()
+                if "battery_" in low and "hid" not in low and "headset" not in low and "mouse" not in low:
+                    _UPOWER_CACHE["device"] = dev
+                    break
+
+    dev = _UPOWER_CACHE["device"]
+    if not isinstance(dev, str) or not dev:
+        return None
+
+    info_res = run_sync(["upower", "-i", dev], timeout=3)
+    est = parse_upower_remaining_minutes(info_res.stdout, status) if info_res.ok else None
+    _UPOWER_CACHE["last_ts"] = now
+    _UPOWER_CACHE["last_status"] = status
+    _UPOWER_CACHE["last_min"] = est
+    return est
+
+
+def read_battery_info(
+    power_supply_root: Path = Path("/sys/class/power_supply"),
+    allow_upower_fallback: Optional[bool] = None,
+) -> Optional[BatteryInfo]:
     """Read system battery percentage, status, AC state, and estimated remaining minutes."""
     if not power_supply_root.is_dir():
         return None
@@ -311,6 +387,14 @@ def read_battery_info(power_supply_root: Path = Path("/sys/class/power_supply"))
             est = int(round(((total_full - total_now) / total_rate) * 60.0))
             if 1 <= est <= 48 * 60:
                 remaining_min = est
+
+    use_upower = (
+        (power_supply_root == Path("/sys/class/power_supply"))
+        if allow_upower_fallback is None
+        else allow_upower_fallback
+    )
+    if remaining_min is None and use_upower and agg_status in ("Charging", "Discharging"):
+        remaining_min = _read_upower_remaining_minutes(agg_status)
 
     return BatteryInfo(
         percent=pct,

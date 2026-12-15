@@ -551,6 +551,13 @@ class TestOverlayBackend(unittest.TestCase):
             self.assertFalse(info2.ac_online)
             self.assertEqual(info2.remaining_min, 120)
 
+        upower_discharging = "  state: discharging\n  time to empty: 3.5 hours\n"
+        self.assertEqual(overlay.parse_upower_remaining_minutes(upower_discharging, "Discharging"), 210)
+        self.assertIsNone(overlay.parse_upower_remaining_minutes(upower_discharging, "Charging"))
+
+        upower_charging = "  state: charging\n  time to full: 22.2 minutes\n"
+        self.assertEqual(overlay.parse_upower_remaining_minutes(upower_charging, "Charging"), 22)
+
 
 class TestMemoryOptBackend(unittest.TestCase):
     def test_detailed_meminfo_and_top_processes_parsing(self) -> None:

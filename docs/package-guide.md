@@ -4,7 +4,7 @@ Linux Mint 22.x (Cinnamon 6.x)용 통합 환경설정 애드온 **`.deb` 패키�
 
 - **웹 다운로드 페이지 (GitHub Pages)**: https://yundo-main.github.io/cinammon-addon/
 - **GitHub Releases**: https://github.com/yundo-main/cinammon-addon/releases
-- **최신 `.deb` 직접 다운로드**: https://github.com/yundo-main/cinammon-addon/releases/latest/download/cinammon-addon_0.2.7_all.deb
+- **최신 `.deb` 직접 다운로드**: https://github.com/yundo-main/cinammon-addon/releases/latest/download/cinammon-addon_0.2.8_all.deb
 
 ---
 
@@ -13,7 +13,7 @@ Linux Mint 22.x (Cinnamon 6.x)용 통합 환경설정 애드온 **`.deb` 패키�
 | 항목 | 내용 |
 |---|---|
 | 패키지명 | `cinammon-addon` |
-| 현재 버전 | `0.2.7` |
+| 현재 버전 | `0.2.8` |
 | 아키텍처 | `all` (순수 Python 3 + GTK 3, x86_64 / ARM 무관) |
 | 패키지 크기 | 약 75 KB |
 | 필수 의존성 | `python3 (>= 3.10)`, `python3-gi`, `python3-xapp`, `python3-cairo`, `cinnamon`, `pkexec \| policykit-1`, `curl` |
@@ -26,10 +26,10 @@ Linux Mint 22.x (Cinnamon 6.x)용 통합 환경설정 애드온 **`.deb` 패키�
 
 ### 방법 A: 릴리스 `.deb` 다운로드 후 설치 (추천)
 
-1. [GitHub Releases](https://github.com/yundo-main/cinammon-addon/releases/latest)에서 `cinammon-addon_0.2.7_all.deb`를 다운로드합니다.
+1. [GitHub Releases](https://github.com/yundo-main/cinammon-addon/releases/latest)에서 `cinammon-addon_0.2.8_all.deb`를 다운로드합니다.
 2. 파일 관리자에서 더블클릭(GDebi)하여 **패키지 설치**를 누르거나 터미널에서 설치합니다:
    ```bash
-   sudo apt install -y ~/다운로드/cinammon-addon_0.2.7_all.deb
+   sudo apt install -y ~/다운로드/cinammon-addon_0.2.8_all.deb
    ```
 
 ### 방법 B: GitHub 소스에서 직접 `.deb` 빌드
@@ -38,7 +38,7 @@ Linux Mint 22.x (Cinnamon 6.x)용 통합 환경설정 애드온 **`.deb` 패키�
 git clone https://github.com/yundo-main/cinammon-addon.git
 cd cinammon-addon
 ./scripts/build-deb.sh
-sudo apt install -y ./dist/cinammon-addon_0.2.7_all.deb
+sudo apt install -y ./dist/cinammon-addon_0.2.8_all.deb
 ```
 
 ### 업그레이드 및 제거

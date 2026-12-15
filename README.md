@@ -5,7 +5,7 @@
 <h1 align="center">시나몬 애드온 (<code>cinammon-addon</code>)</h1>
 
 <p align="center">
-  Linux Mint / Cinnamon <strong>시스템 설정(System Settings)</strong>에 통합되는 한국어·개발자 유틸리티 애드온 모듈 (<code>v0.2.7</code>)
+  Linux Mint / Cinnamon <strong>시스템 설정(System Settings)</strong>에 통합되는 한국어·개발자 유틸리티 애드온 모듈 (<code>v0.2.8</code>)
 </p>
 
 <p align="center">
@@ -51,7 +51,7 @@
 git clone https://github.com/yundo-main/cinammon-addon.git
 cd cinammon-addon
 ./scripts/build-deb.sh
-sudo apt install -y ./dist/cinammon-addon_0.2.7_all.deb
+sudo apt install -y ./dist/cinammon-addon_0.2.8_all.deb
 ```
 
 - 파일 관리자에서 생성된 `.deb` 파일을 더블클릭(GDebi)해 설치하거나 업그레이드할 수도 있습니다.
@@ -139,6 +139,7 @@ sudo ./uninstall.sh
 
 ## 주요 변경 이력
 
+- **`v0.2.8`**: 시스템 오버레이 배터리 문구 명확화(`완충 N분` / `남음 N시간 N분` / `전원 연결`) 및 `upower` 남은 시간 폴백 추가
 - **`v0.2.7`**: 앱 이름을 **시나몬 애드온**으로 통일, 전용 SVG 아이콘([assets/cinammon-addon.svg](assets/cinammon-addon.svg)) 추가 및 `.deb`/설치 스크립트 반영
 - **`v0.2.6`**: 원격 데스크톱 탭에 **부팅 직후 원격 접속 설정**(LightDM 자동 로그인 + 로그인 직후 자동 화면 잠금) 옵션 추가
 - **`v0.2.5`**: X11 키 길게 누르기 반복(`Auto Repeat`, `xset r on`) 상태 점검·즉시 복구·로그인 자동 복구 및 CRD `:0` 부팅 후 자동 재시도(`display0-restart.conf`) 추가

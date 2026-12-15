@@ -19,6 +19,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 gi.require_version("Gdk", "3.0")
+gi.require_version("PangoCairo", "1.0")
 from gi.repository import Gdk, GLib, Gtk, Pango, PangoCairo
 
 from cinammon_addon import overlay
@@ -56,16 +57,16 @@ def _format_battery_text(bat: overlay.BatteryInfo) -> str:
     pct_str = f"{bat.percent:.0f}%"
     if bat.status == "Charging":
         if bat.remaining_min:
-            return f"⚡ {pct_str} · {_format_remaining(bat.remaining_min)}"
+            return f"⚡ {pct_str} (완충 {_format_remaining(bat.remaining_min)})"
         return f"⚡ {pct_str} (충전 중)"
     if bat.status == "Full":
         return f"⚡ {pct_str} (완충)"
     if bat.status == "Not charging":
-        return f"⚡ {pct_str} (전원)" if bat.ac_online else f"{pct_str} (대기)"
+        return f"⚡ {pct_str} (전원 연결)" if bat.ac_online else f"{pct_str} (대기)"
     if bat.status == "Discharging":
         if bat.remaining_min:
-            return f"{pct_str} · {_format_remaining(bat.remaining_min)}"
-        return f"{pct_str} (배터리)"
+            return f"{pct_str} (남음 {_format_remaining(bat.remaining_min)})"
+        return f"{pct_str} (배터리 사용)"
     return pct_str
 
 
