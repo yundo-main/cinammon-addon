@@ -115,7 +115,8 @@ sudo ./uninstall.sh
 │   ├── index.html                       # GitHub Pages 패키지 설명 · 다운로드 웹 페이지
 │   ├── icon.svg                         # 웹 페이지용 아이콘
 │   ├── package-guide.md                 # .deb 패키지 사양 · 설치 경로 · 보안 가이드
-│   └── chrome-remote-desktop-manual.md  # Chrome Remote Desktop 설치 및 :0 실시간 공유 매뉴얼
+│   ├── chrome-remote-desktop-manual.md  # Chrome Remote Desktop 설치 및 :0 실시간 공유 매뉴얼
+│   └── rust-migration-notes.md          # Python vs Rust 전환 검토 및 메모리 비교 기록 (보류)
 ├── scripts/
 │   ├── build-deb.sh                     # Debian (.deb) 배포 패키지 빌드 스크립트
 │   ├── privileged-helper.sh             # pkexec 권한 상승 허용 목록(allowlist) 헬퍼
