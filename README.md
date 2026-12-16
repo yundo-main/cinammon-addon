@@ -45,7 +45,15 @@
 - **OS**: Linux Mint 22.x (Ubuntu 24.04 기반) / Cinnamon 6.x 테스트 완료
 - **필수 패키지**: `python3` (≥ 3.10), `python3-gi`, `python3-xapp`, `python3-cairo`, `cinnamon`, `pkexec`, `curl`
 
-### 1) `.deb` 패키지로 설치 (추천 · 배포용)
+### 1) 1줄 APT 자동 설치 및 자동 업데이트 등록 (가장 추천)
+
+GPG 서명된 GitHub Pages APT 저장소를 등록해 설치합니다. 이후 **Linux Mint 업데이트 관리자(`mintUpdate`)**와 `sudo apt upgrade`로 자동 업데이트됩니다.
+
+```bash
+curl -fsSL https://yundo-main.github.io/cinammon-addon/install.sh | sudo bash
+```
+
+### 2) `.deb` 패키지로 직접 빌드·설치
 
 ```bash
 git clone https://github.com/yundo-main/cinammon-addon.git
@@ -57,7 +65,7 @@ sudo apt install -y ./dist/cinammon-addon_0.2.8_all.deb
 - 파일 관리자에서 생성된 `.deb` 파일을 더블클릭(GDebi)해 설치하거나 업그레이드할 수도 있습니다.
 - 제거: `sudo apt remove cinammon-addon`
 
-### 2) 스크립트로 직접 설치
+### 3) 스크립트로 직접 설치
 
 ```bash
 # 개발용 심볼릭 링크 설치 (코드 수정 시 즉시 반영)
@@ -113,12 +121,15 @@ sudo ./uninstall.sh
 │   └── ui/                              # 각 기능별 GTK3 설정 탭 및 공용 위젯
 ├── docs/
 │   ├── index.html                       # GitHub Pages 패키지 설명 · 다운로드 웹 페이지
+│   ├── install.sh                       # 1줄 APT 저장소 등록 및 자동 설치 스크립트
+│   ├── apt/                             # GPG 서명 GitHub Pages APT 저장소 (InRelease / Packages.gz)
 │   ├── icon.svg                         # 웹 페이지용 아이콘
 │   ├── package-guide.md                 # .deb 패키지 사양 · 설치 경로 · 보안 가이드
 │   ├── chrome-remote-desktop-manual.md  # Chrome Remote Desktop 설치 및 :0 실시간 공유 매뉴얼
 │   └── rust-migration-notes.md          # Python vs Rust 전환 검토 및 메모리 비교 기록 (보류)
 ├── scripts/
 │   ├── build-deb.sh                     # Debian (.deb) 배포 패키지 빌드 스크립트
+│   ├── publish-apt-repo.sh              # 서명된 GitHub Pages APT 저장소 갱신 스크립트
 │   ├── privileged-helper.sh             # pkexec 권한 상승 허용 목록(allowlist) 헬퍼
 │   ├── run-macro.py                     # Cinnamon 단축키가 호출하는 매크로 실행 CLI
 │   └── system-overlay.py                # GTK3+Cairo 바탕화면 시스템 모니터 오버레이 위젯

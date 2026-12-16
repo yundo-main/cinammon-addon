@@ -24,7 +24,22 @@ Linux Mint 22.x (Cinnamon 6.x)용 통합 환경설정 애드온 **`.deb` 패키�
 
 ## 2. 다운로드 및 설치 방법
 
-### 방법 A: 릴리스 `.deb` 다운로드 후 설치 (추천)
+### 방법 A: 1줄 APT 자동 설치 및 자동 업데이트 등록 (가장 추천)
+
+GPG 서명된 공식 GitHub Pages APT 저장소를 등록해 설치합니다. 설치 이후부터는 **Linux Mint 업데이트 관리자(`mintUpdate`)**와 `sudo apt upgrade`로 자동 업데이트됩니다.
+
+```bash
+curl -fsSL https://yundo-main.github.io/cinammon-addon/install.sh | sudo bash
+```
+
+**수동으로 APT 저장소 등록하기**
+```bash
+curl -fsSL https://yundo-main.github.io/cinammon-addon/apt/cinammon-addon.gpg | sudo tee /usr/share/keyrings/cinammon-addon-archive-keyring.gpg > /dev/null
+echo "deb [signed-by=/usr/share/keyrings/cinammon-addon-archive-keyring.gpg] https://yundo-main.github.io/cinammon-addon/apt stable main" | sudo tee /etc/apt/sources.list.d/cinammon-addon.list
+sudo apt update && sudo apt install -y cinammon-addon
+```
+
+### 방법 B: 릴리스 `.deb` 다운로드 후 설치
 
 1. [GitHub Releases](https://github.com/yundo-main/cinammon-addon/releases/latest)에서 `cinammon-addon_0.2.8_all.deb`를 다운로드합니다.
 2. 파일 관리자에서 더블클릭(GDebi)하여 **패키지 설치**를 누르거나 터미널에서 설치합니다:
@@ -32,7 +47,7 @@ Linux Mint 22.x (Cinnamon 6.x)용 통합 환경설정 애드온 **`.deb` 패키�
    sudo apt install -y ~/다운로드/cinammon-addon_0.2.8_all.deb
    ```
 
-### 방법 B: GitHub 소스에서 직접 `.deb` 빌드
+### 방법 C: GitHub 소스에서 직접 `.deb` 빌드
 
 ```bash
 git clone https://github.com/yundo-main/cinammon-addon.git
@@ -44,8 +59,8 @@ sudo apt install -y ./dist/cinammon-addon_0.2.8_all.deb
 ### 업그레이드 및 제거
 
 ```bash
-# 새 버전 .deb로 업그레이드
-sudo apt install -y ./cinammon-addon_<새버전>_all.deb
+# APT 저장소 등록 시 자동 업그레이드
+sudo apt update && sudo apt upgrade
 
 # 패키지 제거 (사용자 설정 ~/.config/cinammon-addon 은 유지)
 sudo apt remove cinammon-addon

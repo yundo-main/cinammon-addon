@@ -468,12 +468,24 @@
 
     <!-- Download & Install -->
     <section id="download">
-      <h2 class="section-title">다운로드 및 설치 방법</h2>
-      <p class="section-sub">Debian/Ubuntu 표준 <code>.deb</code> 패키지로 제공되며, GDebi 더블클릭이나 <code>apt</code> 명령으로 간편하게 설치·업그레이드할 수 있습니다.</p>
+      <h2 class="section-title">다운로드 및 자동 설치 (APT 지원)</h2>
+      <p class="section-sub">서명된 공식 APT 저장소를 1줄로 등록해 설치하면, 이후 <strong>Linux Mint 업데이트 관리자(<code>mintUpdate</code>)</strong>와 <code>sudo apt upgrade</code>로 자동 업데이트됩니다.</p>
+
+      <div class="card" style="margin-bottom:18px; border-color: var(--border-strong);">
+        <h3>⚡ 1줄 APT 자동 설치 및 자동 업데이트 등록 (가장 추천)</h3>
+        <p>터미널에 아래 명령 한 줄만 붙여넣으면 GPG 서명 키·APT 저장소 등록과 <code>cinammon-addon</code> 설치가 한 번에 완료됩니다.</p>
+        <div class="code-wrap">
+          <button class="copy-btn" data-copy="curl -fsSL https://yundo-main.github.io/cinammon-addon/install.sh | sudo bash">복사</button>
+          <pre>curl -fsSL https://yundo-main.github.io/cinammon-addon/install.sh | sudo bash</pre>
+        </div>
+        <p style="margin-top:10px; font-size:0.86rem;">
+          저장소 URL: <code>https://yundo-main.github.io/cinammon-addon/apt</code> (GPG 서명 <code>InRelease</code> 적용 · 제거: <code>sudo apt remove cinammon-addon</code>)
+        </p>
+      </div>
 
       <div class="split-grid">
         <div class="card">
-          <h3>1. <code>.deb</code> 파일로 바로 설치 (추천)</h3>
+          <h3>2. <code>.deb</code> 파일 직접 다운로드 설치</h3>
           <p>상단 버튼으로 <code>cinammon-addon_0.2.8_all.deb</code>를 내려받은 뒤 파일 관리자에서 더블클릭하거나 터미널에서 실행하세요.</p>
           <div class="code-wrap">
             <button class="copy-btn" data-copy="sudo apt install -y ./cinammon-addon_0.2.8_all.deb">복사</button>
@@ -487,7 +499,7 @@
         </div>
 
         <div class="card">
-          <h3>2. 소스에서 직접 빌드 &amp; 설치</h3>
+          <h3>3. 소스에서 직접 빌드 &amp; 설치</h3>
           <p>최신 개발 코드를 GitHub에서 받아 로컬에서 직접 <code>.deb</code>를 빌드할 수 있습니다.</p>
           <div class="code-wrap">
             <button class="copy-btn" data-copy="git clone https://github.com/yundo-main/cinammon-addon.git

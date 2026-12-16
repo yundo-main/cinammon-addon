@@ -1,0 +1,22 @@
+Package: cinammon-addon
+Version: 0.2.8
+Architecture: all
+Maintainer: yundo-main <yundo-main@users.noreply.github.com>
+Installed-Size: 588
+Depends: python3 (>= 3.10), python3-gi, python3-xapp, python3-cairo, cinnamon, pkexec | policykit-1, curl
+Recommends: xdotool, xclip, rclone, fuse3, flatpak
+Filename: pool/main/cinammon-addon_0.2.8_all.deb
+Size: 87746
+MD5sum: 787f26dd8ec50fd9028eeae01c4a26a8
+SHA1: b58686a48bae76e96dec26e43df53a2efc25371a
+SHA256: 2708deee68382db092652fc72449993ea8911edbc0816a283247f335ac41abc3
+Section: utils
+Priority: optional
+Description: Cinnamon Addon for Linux Mint System Settings
+ A unified Cinnamon System Settings module providing 13 Korean user and
+ developer utilities: Hangul toggle optimization, Windows-style shortcuts,
+ macro editor, Chrome/Whale installer, Antigravity IDE local installer,
+ Google Drive mount, Chrome Remote Desktop (:0 live sharing & auto-login),
+ task manager, memory optimizer, desktop CPU/RAM/Battery overlay, font
+ manager, desktop icon creator, and safe program uninstaller.
+

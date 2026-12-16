@@ -1,0 +1,32 @@
+Architectures: all amd64
+Codename: stable
+Components: main
+Date: Wed, 16 Dec 2026 08:08:07 +0000
+Description: Signed APT repository for Cinammon Addon (Linux Mint Cinnamon)
+Label: Cinammon Addon APT Repository
+Origin: yundo-main
+Suite: stable
+MD5Sum:
+ 15b429023b906f753c52b5728d3992a7              243 Release
+ 33e4b41439d2751de5d5fd772cb094d0             1038 main/binary-all/Packages
+ 071ca97a9d5c77b8984ae6133f67688b              694 main/binary-all/Packages.gz
+ 33e4b41439d2751de5d5fd772cb094d0             1038 main/binary-amd64/Packages
+ 071ca97a9d5c77b8984ae6133f67688b              694 main/binary-amd64/Packages.gz
+SHA1:
+ 1f498f95654d63b73e4b9509af1c315b535dd07a              243 Release
+ 3adbf0504c09e0fb687be8105fb0677ee16d7540             1038 main/binary-all/Packages
+ 47921751f97fec4ef40f3ac04e47b2781a81c2b4              694 main/binary-all/Packages.gz
+ 3adbf0504c09e0fb687be8105fb0677ee16d7540             1038 main/binary-amd64/Packages
+ 47921751f97fec4ef40f3ac04e47b2781a81c2b4              694 main/binary-amd64/Packages.gz
+SHA256:
+ 676b2e2cac07a919d10d359f9b8b1cd18b72b0fdf791e655a874e11ab90af5b8              243 Release
+ ebb1a3f9ecc5e27200e3449c84c5575d33ce7170675e60ade938f7a27328ea11             1038 main/binary-all/Packages
+ 25f60e2e63b2c09b907bd5c604c6e315369084513b9db6d6725e8537295dfc44              694 main/binary-all/Packages.gz
+ ebb1a3f9ecc5e27200e3449c84c5575d33ce7170675e60ade938f7a27328ea11             1038 main/binary-amd64/Packages
+ 25f60e2e63b2c09b907bd5c604c6e315369084513b9db6d6725e8537295dfc44              694 main/binary-amd64/Packages.gz
+SHA512:
+ 816bef126d073dde74fc57b975bbf5627f6c2212646054513b3f06110503b7a37aaa750f7d20f02191fd412082cc2848b94a0235c416aa7dbe56413c52413c48              243 Release
+ 5c5773a19abf744bbb8ef14e68c6826ebe70ec27ba4e3d62b208170d6f043d05745db30528a84a4e440c9e68e5261ba7b1330c1aa6ec8cd90fefcb5b6fa7389e             1038 main/binary-all/Packages
+ 190216238a8f8770ed47c7ffa7dd35603e6e99b0a812ced8dc28bbc99a347cfd958c9bc0e682894d06c36bdf4f473c41aff47b803fbb31881f9751d529b6f4dd              694 main/binary-all/Packages.gz
+ 5c5773a19abf744bbb8ef14e68c6826ebe70ec27ba4e3d62b208170d6f043d05745db30528a84a4e440c9e68e5261ba7b1330c1aa6ec8cd90fefcb5b6fa7389e             1038 main/binary-amd64/Packages
+ 190216238a8f8770ed47c7ffa7dd35603e6e99b0a812ced8dc28bbc99a347cfd958c9bc0e682894d06c36bdf4f473c41aff47b803fbb31881f9751d529b6f4dd              694 main/binary-amd64/Packages.gz
