@@ -1,15 +1,15 @@
 Package: cinammon-addon
-Version: 0.2.8
+Version: 0.2.9
 Architecture: all
 Maintainer: yundo-main <yundo-main@users.noreply.github.com>
-Installed-Size: 588
+Installed-Size: 772
 Depends: python3 (>= 3.10), python3-gi, python3-xapp, python3-cairo, cinnamon, pkexec | policykit-1, curl
 Recommends: xdotool, xclip, rclone, fuse3, flatpak
-Filename: pool/main/cinammon-addon_0.2.8_all.deb
-Size: 87746
-MD5sum: 787f26dd8ec50fd9028eeae01c4a26a8
-SHA1: b58686a48bae76e96dec26e43df53a2efc25371a
-SHA256: 2708deee68382db092652fc72449993ea8911edbc0816a283247f335ac41abc3
+Filename: pool/main/cinammon-addon_0.2.9_all.deb
+Size: 186494
+MD5sum: 136c31fa263ab6a1a8e1d212d36daaea
+SHA1: fd22ee3b4f2260882af5259c7d5c89e40a924a96
+SHA256: 005329dd207ad88ff917faea0c2d8bf682b039e86a0ecd6e5fdc0daa40cce4c4
 Section: utils
 Priority: optional
 Description: Cinnamon Addon for Linux Mint System Settings

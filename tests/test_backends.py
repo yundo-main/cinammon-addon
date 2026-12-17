@@ -667,5 +667,38 @@ class TestCrdBackend(unittest.TestCase):
         self.assertIn("alice", cmd_en)
 
 
+class TestAntigravityAptBackend(unittest.TestCase):
+    def test_apt_commands_and_update_available_flag(self) -> None:
+        self.assertIn("install-antigravity-apt", antigravity.build_install_apt_cmd())
+        self.assertIn("update-antigravity-apt", antigravity.build_update_apt_cmd())
+        self.assertIn("remove-antigravity-apt", antigravity.build_remove_apt_cmd())
+
+        st_up = antigravity.AntigravityStatus(
+            installed=True,
+            install_type="apt",
+            exec_path=Path("/usr/bin/antigravity"),
+            desktop_file=Path("/usr/share/applications/antigravity.desktop"),
+            icon_path="antigravity",
+            apt_installed=True,
+            apt_version="1.13.3-1",
+            apt_candidate="1.14.2-1",
+            apt_repo_configured=True,
+        )
+        self.assertTrue(st_up.apt_update_available)
+
+        st_latest = antigravity.AntigravityStatus(
+            installed=True,
+            install_type="apt",
+            exec_path=Path("/usr/bin/antigravity"),
+            desktop_file=None,
+            icon_path="antigravity",
+            apt_installed=True,
+            apt_version="1.14.2-1",
+            apt_candidate="1.14.2-1",
+            apt_repo_configured=True,
+        )
+        self.assertFalse(st_latest.apt_update_available)
+
+
 if __name__ == "__main__":
     unittest.main()

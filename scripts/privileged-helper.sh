@@ -103,6 +103,51 @@ case "$ACTION" in
         echo "[완료] 로컬 .deb 패키지 설치가 완료되었습니다."
         ;;
 
+    install-antigravity-apt)
+        echo "[정보] Google Antigravity 공식 APT 서명 키 등록 중..."
+        mkdir -p /etc/apt/keyrings
+        curl -fsSL --retry 3 --connect-timeout 15 \
+            "https://us-central1-apt.pkg.dev/doc/repo-signing-key.gpg" \
+            | gpg --dearmor --yes -o /etc/apt/keyrings/antigravity-repo-key.gpg
+        chmod 644 /etc/apt/keyrings/antigravity-repo-key.gpg
+
+        echo "[정보] Google Antigravity 공식 APT 저장소 등록 중..."
+        cat <<'EOF' > /etc/apt/sources.list.d/antigravity.list
+deb [signed-by=/etc/apt/keyrings/antigravity-repo-key.gpg] https://us-central1-apt.pkg.dev/projects/antigravity-auto-updater-dev/ antigravity-debian main
+EOF
+        chmod 644 /etc/apt/sources.list.d/antigravity.list
+
+        echo "[정보] 패키지 목록 갱신 및 Antigravity 설치 중..."
+        apt-get update
+        apt-get install -y antigravity
+        echo "[완료] Google Antigravity APT 설치 및 자동 업데이트 저장소 등록이 완료되었습니다."
+        ;;
+
+    update-antigravity-apt)
+        if [[ ! -f /etc/apt/sources.list.d/antigravity.list && ! -f /etc/apt/sources.list.d/antigravity.sources ]]; then
+            echo "[정보] Antigravity APT 저장소가 없어 먼저 등록합니다..."
+            mkdir -p /etc/apt/keyrings
+            curl -fsSL --retry 3 --connect-timeout 15 \
+                "https://us-central1-apt.pkg.dev/doc/repo-signing-key.gpg" \
+                | gpg --dearmor --yes -o /etc/apt/keyrings/antigravity-repo-key.gpg
+            chmod 644 /etc/apt/keyrings/antigravity-repo-key.gpg
+            cat <<'EOF' > /etc/apt/sources.list.d/antigravity.list
+deb [signed-by=/etc/apt/keyrings/antigravity-repo-key.gpg] https://us-central1-apt.pkg.dev/projects/antigravity-auto-updater-dev/ antigravity-debian main
+EOF
+            chmod 644 /etc/apt/sources.list.d/antigravity.list
+        fi
+        echo "[정보] Google Antigravity 최신 버전 확인 및 업데이트 중..."
+        apt-get update
+        apt-get install -y --only-upgrade antigravity || apt-get install -y antigravity
+        echo "[완료] Google Antigravity 업데이트가 완료되었습니다."
+        ;;
+
+    remove-antigravity-apt)
+        echo "[정보] Google Antigravity (APT 패키지) 제거 중..."
+        apt-get remove -y antigravity
+        echo "[완료] Google Antigravity 제거가 완료되었습니다."
+        ;;
+
     install-rclone)
         echo "[정보] rclone 및 fuse3 설치 중..."
         apt-get update

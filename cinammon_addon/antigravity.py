@@ -13,20 +13,40 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
+from .browsers import parse_apt_policy
 from .runner import build_privileged_cmd, launch_detached, run_sync
 
 DEFAULT_INSTALL_DIR = Path.home() / ".local" / "opt" / "antigravity-ide"
 APPLICATIONS_DIR = Path.home() / ".local" / "share" / "applications"
+SYSTEM_APPLICATIONS_DIR = Path("/usr/share/applications")
 DESKTOP_FILE_NAME = "antigravity-ide.desktop"
+APT_PACKAGE_NAME = "antigravity"
+APT_REPO_LIST = Path("/etc/apt/sources.list.d/antigravity.list")
+APT_REPO_SOURCES = Path("/etc/apt/sources.list.d/antigravity.sources")
+APT_KEYRING = Path("/etc/apt/keyrings/antigravity-repo-key.gpg")
 
 
 @dataclass
 class AntigravityStatus:
     installed: bool
-    install_type: str  # "deb", "local", "none"
+    install_type: str  # "apt", "deb", "local", "none"
     exec_path: Optional[Path]
     desktop_file: Optional[Path]
     icon_path: Optional[str]
+    apt_installed: bool = False
+    apt_version: Optional[str] = None
+    apt_candidate: Optional[str] = None
+    apt_repo_configured: bool = False
+
+    @property
+    def apt_update_available(self) -> bool:
+        return bool(
+            self.apt_installed
+            and self.apt_version
+            and self.apt_candidate
+            and self.apt_candidate != "(none)"
+            and self.apt_candidate != self.apt_version
+        )
 
 
 def _find_deb_binary() -> Optional[Path]:
@@ -94,12 +114,56 @@ def _find_icon_in_dir(root: Path) -> Optional[str]:
     return "applications-development"
 
 
+def get_apt_status() -> tuple[bool, Optional[str], Optional[str], bool]:
+    """Return (apt_installed, installed_version, candidate_version, repo_configured)."""
+    repo_configured = APT_REPO_LIST.exists() or APT_REPO_SOURCES.exists()
+    dpkg_res = run_sync(["dpkg-query", "-W", "-f=${Status}\t${Version}\n", APT_PACKAGE_NAME])
+    apt_installed = False
+    installed_ver: Optional[str] = None
+
+    if dpkg_res.ok and "\t" in dpkg_res.stdout:
+        status_str, ver_str = dpkg_res.stdout.strip().split("\t", 1)
+        if "install ok installed" in status_str:
+            apt_installed = True
+            installed_ver = ver_str.strip()
+
+    policy_res = run_sync(["apt-cache", "policy", APT_PACKAGE_NAME])
+    _, candidate_ver = parse_apt_policy(policy_res.stdout) if policy_res.ok else (None, None)
+
+    return apt_installed, installed_ver, candidate_ver, repo_configured
+
+
+def _find_system_desktop_file() -> Optional[Path]:
+    for name in ("antigravity.desktop", "antigravity-ide.desktop"):
+        candidate = SYSTEM_APPLICATIONS_DIR / name
+        if candidate.exists():
+            return candidate
+    return None
+
+
 def get_status(
     install_dir: Path = DEFAULT_INSTALL_DIR,
     applications_dir: Path = APPLICATIONS_DIR,
 ) -> AntigravityStatus:
+    apt_installed, apt_ver, apt_cand, apt_repo = get_apt_status()
     desktop_file = applications_dir / DESKTOP_FILE_NAME
+    sys_desktop = _find_system_desktop_file()
+    effective_desktop = desktop_file if desktop_file.exists() else sys_desktop
     parsed_exec, parsed_icon = _parse_desktop_file(desktop_file)
+
+    if apt_installed:
+        deb_bin = _find_deb_binary()
+        return AntigravityStatus(
+            installed=True,
+            install_type="apt",
+            exec_path=deb_bin or parsed_exec,
+            desktop_file=effective_desktop,
+            icon_path=parsed_icon or "antigravity",
+            apt_installed=True,
+            apt_version=apt_ver,
+            apt_candidate=apt_cand,
+            apt_repo_configured=apt_repo,
+        )
 
     if parsed_exec and parsed_exec.exists():
         install_type = "deb" if str(parsed_exec).startswith("/usr/") else "local"
@@ -109,6 +173,10 @@ def get_status(
             exec_path=parsed_exec,
             desktop_file=desktop_file if desktop_file.exists() else None,
             icon_path=parsed_icon,
+            apt_installed=False,
+            apt_version=apt_ver,
+            apt_candidate=apt_cand,
+            apt_repo_configured=apt_repo,
         )
 
     deb_bin = _find_deb_binary()
@@ -117,8 +185,12 @@ def get_status(
             installed=True,
             install_type="deb",
             exec_path=deb_bin,
-            desktop_file=desktop_file if desktop_file.exists() else None,
+            desktop_file=effective_desktop,
             icon_path="antigravity-ide",
+            apt_installed=False,
+            apt_version=apt_ver,
+            apt_candidate=apt_cand,
+            apt_repo_configured=apt_repo,
         )
 
     if install_dir.exists():
@@ -130,14 +202,22 @@ def get_status(
                 exec_path=found_bin,
                 desktop_file=desktop_file if desktop_file.exists() else None,
                 icon_path=_find_icon_in_dir(install_dir),
+                apt_installed=False,
+                apt_version=apt_ver,
+                apt_candidate=apt_cand,
+                apt_repo_configured=apt_repo,
             )
 
     return AntigravityStatus(
         installed=False,
         install_type="none",
         exec_path=None,
-        desktop_file=desktop_file if desktop_file.exists() else None,
+        desktop_file=effective_desktop,
         icon_path=None,
+        apt_installed=False,
+        apt_version=apt_ver,
+        apt_candidate=apt_cand,
+        apt_repo_configured=apt_repo,
     )
 
 
@@ -209,6 +289,18 @@ def is_deb_file(path: Path) -> bool:
 
 def build_install_deb_cmd(deb_path: Path) -> list[str]:
     return build_privileged_cmd("install-local-deb", str(deb_path.resolve()))
+
+
+def build_install_apt_cmd() -> list[str]:
+    return build_privileged_cmd("install-antigravity-apt")
+
+
+def build_update_apt_cmd() -> list[str]:
+    return build_privileged_cmd("update-antigravity-apt")
+
+
+def build_remove_apt_cmd() -> list[str]:
+    return build_privileged_cmd("remove-antigravity-apt")
 
 
 def install_local_package(

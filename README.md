@@ -5,7 +5,7 @@
 <h1 align="center">시나몬 애드온 (<code>cinammon-addon</code>)</h1>
 
 <p align="center">
-  Linux Mint / Cinnamon <strong>시스템 설정(System Settings)</strong>에 통합되는 한국어·개발자 유틸리티 애드온 모듈 (<code>v0.2.8</code>)
+  Linux Mint / Cinnamon <strong>시스템 설정(System Settings)</strong>에 통합되는 한국어·개발자 유틸리티 애드온 모듈 (<code>v0.2.9</code>)
 </p>
 
 <p align="center">
@@ -27,7 +27,7 @@
 | 2 | **단축키 관리** | Windows 호환 프리셋(`Win+Shift+S` 소리 애플릿 충돌 자동 해제 포함, `Win+L`, `Win+R`, `Ctrl+Shift+Esc`), 주요 시스템 단축키 직접 캡처 편집, 사용자 앱·명령 전역 단축키 관리 |
 | 3 | **매크로 편집** | 키보드 조합 캡처 + Cinnamon 전역 단축키 동기화, **텍스트 붙여넣기**(한글/멀티라인 클립보드 복원), **키 시퀀스**, **토글 자동 반복 키 입력**(`백스페이스 토글` 프리셋 포함), 명령 실행, `xdotool`/`xclip` 원클릭 설치 |
 | 4 | **브라우저** | **Google Chrome** · **Naver Whale** 설치 상태 및 APT 최신 버전 조회, 공식 저장소 기반 설치·업데이트·제거 |
-| 5 | **Antigravity IDE** | 로컬 `.deb` · `.tar.gz`/`.tar.xz` · `.zip` · `.AppImage` · 폴더 설치, 앱 메뉴 바로가기 자동 등록·실행·제거 |
+| 5 | **Antigravity IDE** | **Google Antigravity 공식 APT 저장소 원클릭 설치·자동 업데이트·제거**(`antigravity-debian`) 및 로컬 `.deb` · `.tar.gz`/`.tar.xz` · `.zip` · `.AppImage` · 폴더 설치, 앱 메뉴 바로가기 관리 |
 | 6 | **Google Drive** | `rclone` + `systemd --user` 기반 `~/GoogleDrive` 자동 마운트, Nemo 파일 탐색기 사이드바 연동, 부팅 자동 연결 토글 |
 | 7 | **원격 데스크톱** | Chrome Remote Desktop Mint 22.x `libxtst6` 호환 자동 설치 + `apt-mark hold`, **현재 화면(`:0`) 실시간 공유 패치**, 부팅 후 자동 재시도·키 반복 복구, **LightDM 자동 로그인 + 자동 화면 잠금** 옵션, 내장 매뉴얼 뷰어 |
 | 8 | **작업관리자** | `Ctrl+Shift+Esc` 전역 단축키 연동 및 대상 선택(`시스템 감시`, `Mission Center`, `btop`, `htop`), 도구 원클릭 설치·실행 |
@@ -59,7 +59,7 @@ curl -fsSL https://yundo-main.github.io/cinammon-addon/install.sh | sudo bash
 git clone https://github.com/yundo-main/cinammon-addon.git
 cd cinammon-addon
 ./scripts/build-deb.sh
-sudo apt install -y ./dist/cinammon-addon_0.2.8_all.deb
+sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb
 ```
 
 - 파일 관리자에서 생성된 `.deb` 파일을 더블클릭(GDebi)해 설치하거나 업그레이드할 수도 있습니다.
@@ -134,7 +134,7 @@ sudo ./uninstall.sh
 │   ├── run-macro.py                     # Cinnamon 단축키가 호출하는 매크로 실행 CLI
 │   └── system-overlay.py                # GTK3+Cairo 바탕화면 시스템 모니터 오버레이 위젯
 └── tests/
-    └── test_backends.py                 # 백엔드 단위 테스트 (26개)
+    └── test_backends.py                 # 백엔드 단위 테스트 (27개)
 ```
 
 ---
@@ -151,6 +151,7 @@ sudo ./uninstall.sh
 
 ## 주요 변경 이력
 
+- **`v0.2.9`**: **Antigravity IDE 탭에 공식 APT 저장소(`antigravity-debian`) 원클릭 설치·업데이트·제거 및 최신 버전 조회** 기능 추가
 - **`v0.2.8`**: 시스템 오버레이 배터리 문구 명확화(`완충 N분` / `남음 N시간 N분` / `전원 연결`) 및 `upower` 남은 시간 폴백 추가
 - **`v0.2.7`**: 앱 이름을 **시나몬 애드온**으로 통일, 전용 SVG 아이콘([assets/cinammon-addon.svg](assets/cinammon-addon.svg)) 추가 및 `.deb`/설치 스크립트 반영
 - **`v0.2.6`**: 원격 데스크톱 탭에 **부팅 직후 원격 접속 설정**(LightDM 자동 로그인 + 로그인 직후 자동 화면 잠금) 옵션 추가

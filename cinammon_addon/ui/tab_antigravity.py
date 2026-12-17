@@ -20,10 +20,9 @@ def build_antigravity_tab() -> SettingsPage:
     page = SettingsPage()
     page.pack_start(
         HelpBanner(
-            "로컬 패키지나 압축 해제 폴더에서 Antigravity IDE를 설치하고 앱 메뉴에 등록합니다.",
-            "• 지원 형식: .deb(시스템 설치), .tar.gz / .tar.xz / .zip / .AppImage / 압축 해제된 폴더(로컬 설치).\n"
-            "• 로컬 설치 시 지정한 폴더(기본 ~/.local/opt/antigravity-ide)로 복사되고 앱 메뉴 바로가기(.desktop)가 자동 생성됩니다.\n"
-            "• 다운로드 폴더에 이미 풀어 둔 Antigravity IDE 폴더가 있다면 '폴더 선택' 후 '설치 실행'으로 깔끔하게 정식 등록할 수 있습니다.",
+            "Google Antigravity를 공식 APT 저장소로 원클릭 설치·자동 업데이트하거나 로컬 파일에서 설치합니다.",
+            "• 공식 APT 설치(추천): Google 서명 키와 공식 APT 저장소를 자동 등록해 설치하며, 이후 Linux Mint 업데이트 관리자(mintUpdate)와 apt upgrade로 자동 업데이트됩니다.\n"
+            "• 로컬 설치: .deb(시스템 설치), .tar.gz / .tar.xz / .zip / .AppImage / 압축 해제된 폴더(기본 ~/.local/opt/antigravity-ide)도 함께 지원합니다.",
         ),
         False,
         True,
@@ -32,28 +31,51 @@ def build_antigravity_tab() -> SettingsPage:
     log = LogConsole("Antigravity IDE 설치 로그", height=140)
 
     # Section 1: Installed status
-    status_sec = page.add_section("현재 Antigravity IDE 설치 상태")
+    status_sec = page.add_section("현재 Antigravity 설치 상태")
     installed_row = StatusRow("설치 상태")
+    apt_ver_row = StatusRow("APT 버전 / 최신 후보")
+    apt_repo_row = StatusRow("공식 APT 저장소")
     exec_row = StatusRow("실행 파일 경로")
     desktop_row = StatusRow("앱 메뉴 바로가기 (.desktop)")
     status_sec.add_row(installed_row)
+    status_sec.add_row(apt_ver_row)
+    status_sec.add_row(apt_repo_row)
     status_sec.add_row(exec_row)
     status_sec.add_row(desktop_row)
 
-    manage_row = ActionRow("빠른 실행 및 관리", "설치된 Antigravity IDE를 실행하거나 로컬 설치를 제거합니다.")
+    manage_row = ActionRow("빠른 실행 및 관리", "설치된 Antigravity를 실행하거나 로컬 설치를 제거합니다.")
     launch_btn = Gtk.Button(label="실행")
-    launch_btn.set_tooltip_text("설치된 Antigravity IDE를 바로 실행합니다.")
+    launch_btn.set_tooltip_text("설치된 Antigravity를 바로 실행합니다.")
     uninstall_btn = Gtk.Button(label="로컬 설치 제거")
-    uninstall_btn.set_tooltip_text("사용자 로컬 설치 폴더와 앱 메뉴 바로가기(.desktop)를 삭제합니다.")
+    uninstall_btn.set_tooltip_text("사용자 로컬 설치 폴더와 로컬 .desktop 바로가기를 삭제합니다.")
     uninstall_btn.get_style_context().add_class("destructive-action")
     refresh_btn = Gtk.Button(label="새로고침")
-    refresh_btn.set_tooltip_text("Antigravity IDE 설치 상태와 바로가기 등록 여부를 다시 확인합니다.")
+    refresh_btn.set_tooltip_text("Antigravity 설치 상태와 APT 버전을 다시 확인합니다.")
     manage_row.add_action(launch_btn)
     manage_row.add_action(uninstall_btn)
     manage_row.add_action(refresh_btn)
     status_sec.add_row(manage_row)
 
-    # Section 2: Local package / folder installer
+    # Section 2: Official APT repository install / update / remove
+    apt_sec = page.add_section("공식 APT 저장소 설치 · 자동 업데이트 (추천)")
+    apt_row = ActionRow(
+        "Google Antigravity (APT)",
+        "공식 서명 키와 APT 저장소(antigravity-debian)를 자동 등록하고 antigravity 패키지를 설치·업데이트합니다.",
+    )
+    apt_install_btn = Gtk.Button(label="APT 설치")
+    apt_install_btn.set_tooltip_text("Google Antigravity 공식 APT 저장소를 등록하고 최신 패키지를 설치합니다.")
+    apt_install_btn.get_style_context().add_class("suggested-action")
+    apt_update_btn = Gtk.Button(label="업데이트")
+    apt_update_btn.set_tooltip_text("APT 저장소에서 Antigravity 최신 버전으로 업그레이드합니다.")
+    apt_remove_btn = Gtk.Button(label="APT 제거")
+    apt_remove_btn.set_tooltip_text("APT로 설치된 antigravity 패키지를 제거합니다.")
+    apt_remove_btn.get_style_context().add_class("destructive-action")
+    apt_row.add_action(apt_install_btn)
+    apt_row.add_action(apt_update_btn)
+    apt_row.add_action(apt_remove_btn)
+    apt_sec.add_row(apt_row)
+
+    # Section 3: Local package / folder installer
     install_sec = page.add_section("로컬 파일 또는 폴더에서 설치")
 
     source_row = SettingsWidget()
@@ -111,17 +133,45 @@ def build_antigravity_tab() -> SettingsPage:
         state["exec_path"] = st.exec_path
 
         if st.installed:
-            tag = "시스템 패키지(.deb)" if st.install_type == "deb" else "사용자 로컬 설치"
+            tag_map = {
+                "apt": "공식 APT 패키지",
+                "deb": "시스템 패키지(.deb)",
+                "local": "사용자 로컬 설치",
+            }
+            tag = tag_map.get(st.install_type, st.install_type)
             installed_row.set_value(f"<span foreground='#2ec27e'><b>설치됨 ({tag})</b></span>", markup=True)
             exec_row.set_value(str(st.exec_path) if st.exec_path else "-")
             launch_btn.set_sensitive(st.exec_path is not None)
-            uninstall_btn.set_sensitive(st.install_type == "local" or st.desktop_file is not None)
+            uninstall_btn.set_sensitive(
+                st.install_type == "local" or (antigravity.APPLICATIONS_DIR / antigravity.DESKTOP_FILE_NAME).exists()
+            )
         else:
             installed_row.set_value("<span foreground='#888888'>미설치</span>", markup=True)
             exec_row.set_value("-")
             launch_btn.set_sensitive(False)
-            uninstall_btn.set_sensitive(st.desktop_file is not None)
+            uninstall_btn.set_sensitive((antigravity.APPLICATIONS_DIR / antigravity.DESKTOP_FILE_NAME).exists())
 
+        if st.apt_installed:
+            if st.apt_update_available:
+                apt_ver_row.set_value(
+                    f"<span foreground='#e5a50a'><b>{st.apt_version} → {st.apt_candidate} 업데이트 가능</b></span>",
+                    markup=True,
+                )
+            else:
+                apt_ver_row.set_value(f"<span foreground='#2ec27e'><b>{st.apt_version} (최신)</b></span>", markup=True)
+        elif st.apt_candidate:
+            apt_ver_row.set_value(f"미설치 (설치 가능: {st.apt_candidate})")
+        else:
+            apt_ver_row.set_value("미설치 (APT 설치 시 자동 등록)")
+
+        if st.apt_repo_configured:
+            apt_repo_row.set_value("<span foreground='#2ec27e'><b>등록됨 (antigravity-debian)</b></span>", markup=True)
+        else:
+            apt_repo_row.set_value("미등록")
+
+        apt_install_btn.set_sensitive(not st.apt_installed)
+        apt_update_btn.set_sensitive(st.apt_installed)
+        apt_remove_btn.set_sensitive(st.apt_installed)
         desktop_row.set_value(str(st.desktop_file) if st.desktop_file else "미등록")
 
     def choose_path(action: Gtk.FileChooserAction, title: str) -> None:
@@ -213,6 +263,35 @@ def build_antigravity_tab() -> SettingsPage:
         log.log_line(f"{'[완료]' if ok else '[오류]'} {msg}")
         refresh_status()
 
+    all_action_btns = [apt_install_btn, apt_update_btn, apt_remove_btn, install_btn, uninstall_btn]
+
+    apt_install_btn.connect(
+        "clicked",
+        lambda *_: log.run_command(
+            antigravity.build_install_apt_cmd(),
+            task_name="Google Antigravity 공식 APT 설치",
+            on_complete=lambda _rc: refresh_status(),
+            disable_widgets=all_action_btns,
+        ),
+    )
+    apt_update_btn.connect(
+        "clicked",
+        lambda *_: log.run_command(
+            antigravity.build_update_apt_cmd(),
+            task_name="Google Antigravity APT 업데이트",
+            on_complete=lambda _rc: refresh_status(),
+            disable_widgets=all_action_btns,
+        ),
+    )
+    apt_remove_btn.connect(
+        "clicked",
+        lambda *_: log.run_command(
+            antigravity.build_remove_apt_cmd(),
+            task_name="Google Antigravity APT 제거",
+            on_complete=lambda _rc: refresh_status(),
+            disable_widgets=all_action_btns,
+        ),
+    )
     pick_file_btn.connect(
         "clicked",
         lambda *_: choose_path(Gtk.FileChooserAction.OPEN, "Antigravity IDE 설치 파일 선택"),
