@@ -89,19 +89,12 @@ chmod 755 ~/.chrome-remote-desktop-session
 
 ### 3-3-1. 재부팅 후 자동 재시도 및 키 반복(`Auto Repeat`) 복구 설정
 
-부팅 직후 LightDM 로그인 화면 단계에서는 `~/.Xauthority`가 아직 갱신되지 않아 `:0` 연결이 일시 실패할 수 있으며, CRD가 `:0`에 붙을 때 X11 `Auto Repeat`(백스페이스 꾹 누르기 등)를 끌 수 있습니다. 아래 systemd drop-in을 추가하면 로그인 완료 후 10초 이내 자동 연결되고 키 반복도 자동 복구됩니다.
+부팅 직후 LightDM 로그인 화면 단계에서는 `~/.Xauthority`가 아직 갱신되지 않아 `:0` 연결이 일시 실패할 수 있으며, CRD가 `:0`에 붙을 때 X11 `Auto Repeat`(백스페이스 꾹 누르기 등)를 끌 수 있습니다. 아래 systemd drop-in을 추가하면 로그인 완료 후 10초 이내 자동 연결되고 키 반복도 자동 복구됩니다. CRD가 멈출 때 지우는 화면 설정(`DISPLAY`)도 `restore-display-env.sh`가 `:0`으로 되돌립니다. 부팅할 때는 `wait-for-display.sh`가 `:0`이 준비될 때까지 최대 80초 기다려, 가상 화면(`:20`)이 먼저 열리는 것을 막습니다.
 
 ```bash
 sudo mkdir -p /etc/systemd/system/chrome-remote-desktop@.service.d
-sudo tee /etc/systemd/system/chrome-remote-desktop@.service.d/display0-restart.conf > /dev/null <<'EOF'
-[Unit]
-StartLimitIntervalSec=0
-
-[Service]
-Restart=on-failure
-RestartSec=10
-ExecStartPost=-/bin/sh -c 'sleep 4 && DISPLAY=:0 XAUTHORITY=/home/%i/.Xauthority xset r on'
-EOF
+sudo cp /usr/share/cinammon-addon/scripts/crd-display0.conf \
+  /etc/systemd/system/chrome-remote-desktop@.service.d/display0-restart.conf
 sudo systemctl daemon-reload
 ```
 
@@ -154,6 +147,10 @@ EOF
   tr '\0' '\n' < /proc/$HOST_PID/environ | grep -E '^DISPLAY=|^XAUTHORITY='
   ```
   `DISPLAY=:0`이 출력되면 현재 실제 화면에 정상 연결된 상태입니다.
+- **원격 데스크톱을 껐다 켠 뒤 터미널이 안 열릴 때**:
+  ```bash
+  /usr/share/cinammon-addon/scripts/restore-display-env.sh
+  ```
 - **패키지 업데이트를 다시 허용하고 싶을 때** (Ubuntu 26.04+ 등 `libxtst6 >= 2:1.2.5` 지원 환경으로 업그레이드 후):
   ```bash
   sudo apt-mark unhold chrome-remote-desktop

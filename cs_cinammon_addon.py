@@ -24,7 +24,6 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 from SettingsWidgets import SidePage
 
-from cinammon_addon.ui.tab_antigravity import build_antigravity_tab
 from cinammon_addon.ui.tab_browsers import build_browsers_tab
 from cinammon_addon.ui.tab_crd import build_crd_tab
 from cinammon_addon.ui.tab_desktop_icons import build_desktop_icons_tab
@@ -51,7 +50,7 @@ def _wrap_scrollable(widget: Gtk.Widget) -> Gtk.ScrolledWindow:
 class Module:
     name = "cinammon_addon"
     category = "prefs"
-    comment = "한영키, 브라우저, Antigravity, Google Drive, 작업관리자, 매크로, 폰트, 바탕화면, 프로그램 삭제"
+    comment = "한영키, 브라우저, Google Drive, 작업관리자, 매크로, 폰트, 바탕화면, 프로그램 삭제"
 
     def __init__(self, content_box):
         # Ensure custom SVG icon resolves even in --dev symlink mode
@@ -62,12 +61,12 @@ class Module:
                 icon_theme.append_search_path(assets_dir)
 
         keywords = (
-            "cinnamon, addon, hangul, korean, fcitx5, chrome, whale, antigravity, ide, "
+            "cinnamon, addon, hangul, korean, fcitx5, chrome, whale, "
             "gdrive, google drive, rclone, task manager, monitor, htop, btop, macro, hotkey, "
             "font, pretendard, d2coding, nanum, noto, desktop, icon, shortcut, launcher, "
             "uninstall, remove, delete, program, app, overlay, cpu, memory, ram, battery, widget, zram, swappiness, cache, "
             "remote, chrome remote desktop, crd, vnc, autologin, "
-            "시나몬, 애드온, 한영, 입력기, 크롬, 웨일, 구글드라이브, 안티그래비티, 작업관리자, 매크로, 단축키, "
+            "시나몬, 애드온, 한영, 입력기, 크롬, 웨일, 구글드라이브, 작업관리자, 매크로, 단축키, "
             "폰트, 글꼴, 바탕화면, 아이콘, 바로가기, 프로그램, 삭제, 제거, 오버레이, 배터리, 메모리, 최적화, 스왑, 원격, 데스크톱, 자동로그인, cpu"
         )
         side_page = SidePage(
@@ -102,11 +101,10 @@ class Module:
             separator = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
 
             sections = [
-                ("hangul", "한영키 최적화", build_hangul_tab),
+                ("hangul", "한글 설정", build_hangul_tab),
                 ("shortcuts", "단축키 관리", build_shortcuts_tab),
                 ("macros", "매크로 편집", build_macros_tab),
                 ("browsers", "브라우저", build_browsers_tab),
-                ("antigravity", "Antigravity IDE", build_antigravity_tab),
                 ("gdrive", "Google Drive", build_gdrive_tab),
                 ("crd", "원격 데스크톱", build_crd_tab),
                 ("taskmgr", "작업관리자", build_taskmgr_tab),

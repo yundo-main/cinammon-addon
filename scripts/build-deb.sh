@@ -60,6 +60,8 @@ chmod 755 \
     "${APP_DIR}/cs_cinammon_addon.py" \
     "${APP_DIR}/scripts/privileged-helper.sh" \
     "${APP_DIR}/scripts/run-macro.py" \
+    "${APP_DIR}/scripts/restore-display-env.sh" \
+    "${APP_DIR}/scripts/wait-for-display.sh" \
     "${APP_DIR}/scripts/system-overlay.py"
 
 # Symlink Cinnamon System Settings module entry point
@@ -72,7 +74,7 @@ Version=1.0
 Type=Application
 Name=시나몬 애드온
 Name[en]=Cinnamon Addon
-Comment=한영키, 단축키, 매크로, 브라우저, Antigravity, Google Drive, 원격 데스크톱, 메모리, 오버레이, 폰트, 바탕화면, 프로그램 삭제
+Comment=한영키, 단축키, 매크로, 브라우저, Google Drive, 원격 데스크톱, 메모리, 오버레이, 폰트, 바탕화면, 프로그램 삭제
 Exec=cinnamon-settings cinammon_addon
 Icon=cinammon-addon
 Terminal=false
@@ -94,9 +96,9 @@ Depends: python3 (>= 3.10), python3-gi, python3-xapp, python3-cairo, cinnamon, p
 Recommends: xdotool, xclip, rclone, fuse3, flatpak
 Maintainer: yundo-main <yundo-main@users.noreply.github.com>
 Description: Cinnamon Addon for Linux Mint System Settings
- A unified Cinnamon System Settings module providing 13 Korean user and
+ A unified Cinnamon System Settings module providing 12 Korean user and
  developer utilities: Hangul toggle optimization, Windows-style shortcuts,
- macro editor, Chrome/Whale installer, Antigravity IDE local installer,
+ macro editor, Chrome/Whale installer,
  Google Drive mount, Chrome Remote Desktop (:0 live sharing & auto-login),
  task manager, memory optimizer, desktop CPU/RAM/Battery overlay, font
  manager, desktop icon creator, and safe program uninstaller.
@@ -110,6 +112,13 @@ if command -v update-desktop-database >/dev/null 2>&1; then
 fi
 if command -v gtk-update-icon-cache >/dev/null 2>&1; then
     gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
+# Keep the drop-in written by "현재 화면(:0) 공유 적용" in step with this version.
+CONF=/etc/systemd/system/chrome-remote-desktop@.service.d/display0-restart.conf
+NEW=/usr/share/cinammon-addon/scripts/crd-display0.conf
+if [ "$1" = configure ] && [ -f "$CONF" ] && ! cmp -s "$NEW" "$CONF"; then
+    cp "$NEW" "$CONF"
+    systemctl daemon-reload || true
 fi
 exit 0
 EOF

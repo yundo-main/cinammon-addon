@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>시나몬 애드온 (cinammon-addon) — Linux Mint 통합 유틸리티</title>
-  <meta name="description" content="Linux Mint / Cinnamon 시스템 설정에 통합되는 13가지 한국어·개발자 유틸리티 애드온 (.deb 패키지 설명 및 다운로드)" />
+  <meta name="description" content="Linux Mint / Cinnamon 시스템 설정에 통합되는 12가지 한국어·개발자 유틸리티 애드온 (.deb 패키지 설명 및 다운로드)" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <style>
     :root {
@@ -426,7 +426,7 @@
       <nav class="nav-links">
         <a href="#download">다운로드</a>
         <a href="#package">패키지 정보</a>
-        <a href="#features">13개 기능</a>
+        <a href="#features">12개 기능</a>
         <a href="#changelog">변경 이력</a>
         <a href="https://github.com/yundo-main/cinammon-addon" target="_blank" rel="noopener">GitHub</a>
       </nav>
@@ -445,7 +445,7 @@
       </div>
       <h1>시나몬 애드온</h1>
       <p class="lead">
-        Linux Mint Cinnamon <strong>시스템 설정</strong>에 통합되는 13가지 한국어·개발자 유틸리티.<br />
+        Linux Mint Cinnamon <strong>시스템 설정</strong>에 통합되는 12가지 한국어·개발자 유틸리티.<br />
         한영키·단축키·매크로·Google Drive·원격 데스크톱·배터리/CPU 오버레이·메모리 최적화를 한 곳에서 관리합니다.
       </p>
       <div class="cta-row">
@@ -502,15 +502,21 @@
           <h3>3. 소스에서 직접 빌드 &amp; 설치</h3>
           <p>최신 개발 코드를 GitHub에서 받아 로컬에서 직접 <code>.deb</code>를 빌드할 수 있습니다.</p>
           <div class="code-wrap">
-            <button class="copy-btn" data-copy="git clone https://github.com/yundo-main/cinammon-addon.git
-cd cinammon-addon
-./scripts/build-deb.sh
-sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb">복사</button>
-            <pre>git clone https://github.com/yundo-main/cinammon-addon.git
-cd cinammon-addon
-./scripts/build-deb.sh
-sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
+            <button class="copy-btn" data-copy="sudo apt install -y git
+git clone https://github.com/yundo-main/cinammon-addon.git ~/cinammon-addon
+~/cinammon-addon/scripts/build-deb.sh
+sudo apt install -y ~/cinammon-addon/dist/cinammon-addon_*_all.deb">복사</button>
+            <pre>sudo apt install -y git
+git clone https://github.com/yundo-main/cinammon-addon.git ~/cinammon-addon
+~/cinammon-addon/scripts/build-deb.sh
+sudo apt install -y ~/cinammon-addon/dist/cinammon-addon_*_all.deb</pre>
           </div>
+          <p style="margin-top:12px;">설치 확인: <code>install ok installed</code>와 버전이 나오면 완료입니다. 열려 있던 애드온 창은 닫았다가 다시 여세요.</p>
+          <div class="code-wrap">
+            <button class="copy-btn" data-copy="dpkg -s cinammon-addon | grep -E 'Status|Version'">복사</button>
+            <pre>dpkg -s cinammon-addon | grep -E 'Status|Version'</pre>
+          </div>
+          <p style="margin-top:12px;">설치 중 나오는 <code>N: ... '_apt'</code> 문구는 오류가 아닌 안내이므로 무시해도 됩니다.</p>
           <p style="margin-top:12px;">패키지 제거: <code>sudo apt remove cinammon-addon</code></p>
         </div>
       </div>
@@ -553,19 +559,18 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
       </div>
     </section>
 
-    <!-- 13 Features -->
+    <!-- 12 Features -->
     <section id="features">
-      <h2 class="section-title">포함된 13가지 기능</h2>
+      <h2 class="section-title">포함된 12가지 기능</h2>
       <p class="section-sub">시스템 설정 창 왼쪽 사이드바에서 각 기능을 바로 전환해 사용할 수 있습니다.</p>
 
       <div class="features-grid">
         <div class="feat-card">
-          <div class="feat-head"><h4>한영키 최적화</h4><span class="feat-num">01</span></div>
+          <div class="feat-head"><h4>한글 설정</h4><span class="feat-num">01</span></div>
           <ul>
-            <li>오른쪽 Alt(한영) · Ctrl(한자) XKB 매핑 즉시 반영</li>
-            <li>오른쪽 Menu 키(▤) 오입력 방지 비활성화</li>
-            <li>X11 키 길게 누르기 반복(Auto Repeat) 점검 및 자동 복구</li>
-            <li><code>fcitx5</code> 설치 · <code>im-config</code> 자동 전환 · 전환 지연 제거</li>
+            <li>1~4단계를 순서대로 누르면 한글 입력 설정 완료</li>
+            <li><code>fcitx5</code> 설치, 오른쪽 <code>Alt</code> 한영키, 변환 속도 최적화</li>
+            <li>한자키 · <code>Menu</code> 키 끄기 · 키 반복 복구 (선택)</li>
           </ul>
         </div>
 
@@ -596,15 +601,7 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
         </div>
 
         <div class="feat-card">
-          <div class="feat-head"><h4>Antigravity IDE</h4><span class="feat-num">05</span></div>
-          <ul>
-            <li><strong>공식 APT 저장소 원클릭 설치·자동 업데이트·제거</strong> (최신 버전 조회)</li>
-            <li>로컬 <code>.deb</code>, <code>.tar.*</code>, <code>.zip</code>, <code>.AppImage</code>, 폴더 설치 및 바로가기 관리</li>
-          </ul>
-        </div>
-
-        <div class="feat-card">
-          <div class="feat-head"><h4>Google Drive</h4><span class="feat-num">06</span></div>
+          <div class="feat-head"><h4>Google Drive</h4><span class="feat-num">05</span></div>
           <ul>
             <li><code>rclone</code> + <code>systemd --user</code> 기반 <code>~/GoogleDrive</code> 마운트</li>
             <li>Nemo 탐색기 사이드바 자동 표시 및 로그인 시 자동 연결</li>
@@ -612,7 +609,7 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
         </div>
 
         <div class="feat-card">
-          <div class="feat-head"><h4>원격 데스크톱</h4><span class="feat-num">07</span></div>
+          <div class="feat-head"><h4>원격 데스크톱</h4><span class="feat-num">06</span></div>
           <ul>
             <li>Mint 22.x <code>libxtst6</code> 호환 리패키징 설치 + <code>apt-mark hold</code></li>
             <li>현재 실제 화면(<code>:0</code>) 실시간 공유 패치 및 자동 재시도</li>
@@ -621,7 +618,7 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
         </div>
 
         <div class="feat-card">
-          <div class="feat-head"><h4>작업관리자</h4><span class="feat-num">08</span></div>
+          <div class="feat-head"><h4>작업관리자</h4><span class="feat-num">07</span></div>
           <ul>
             <li><code>Ctrl+Shift+Esc</code> 전역 단축키 원클릭 등록</li>
             <li>시스템 감시 · Mission Center(Flatpak) · <code>btop</code> · <code>htop</code> 연동</li>
@@ -629,7 +626,7 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
         </div>
 
         <div class="feat-card">
-          <div class="feat-head"><h4>메모리 최적화</h4><span class="feat-num">09</span></div>
+          <div class="feat-head"><h4>메모리 최적화</h4><span class="feat-num">08</span></div>
           <ul>
             <li>RAM · 캐시 · 스왑 · ZRAM 현황 및 TOP 8 프로세스 표시</li>
             <li>원클릭 페이지 캐시 정리, 안전 스왑 회수, ZRAM(<code>zstd</code>) 구성</li>
@@ -637,7 +634,7 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
         </div>
 
         <div class="feat-card">
-          <div class="feat-head"><h4>시스템 오버레이</h4><span class="feat-num">10</span></div>
+          <div class="feat-head"><h4>시스템 오버레이</h4><span class="feat-num">09</span></div>
           <ul>
             <li>CPU · 메모리 미니 그래프, 온도, 디스크, <strong>배터리 상태</strong> 표시</li>
             <li>반투명 GTK3+Cairo 위젯, 드래그 위치 저장, 로그인 자동 실행</li>
@@ -645,7 +642,7 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
         </div>
 
         <div class="feat-card">
-          <div class="feat-head"><h4>폰트 관리</h4><span class="feat-num">11</span></div>
+          <div class="feat-head"><h4>폰트 관리</h4><span class="feat-num">10</span></div>
           <ul>
             <li>Pretendard · D2Coding(GitHub 최신) · 나눔 · 본고딕 · JetBrains Mono</li>
             <li>Cinnamon 폰트 프리셋 적용, 실시간 미리보기, 로컬 폰트 설치</li>
@@ -653,7 +650,7 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
         </div>
 
         <div class="feat-card">
-          <div class="feat-head"><h4>바탕화면 아이콘</h4><span class="feat-num">12</span></div>
+          <div class="feat-head"><h4>바탕화면 아이콘</h4><span class="feat-num">11</span></div>
           <ul>
             <li>주요 앱 원클릭 바로가기 생성 및 아이콘 지정</li>
             <li>사용자 명령어 · URL · 폴더 바로가기 및 Nemo 신뢰 자동 부여</li>
@@ -661,7 +658,7 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
         </div>
 
         <div class="feat-card">
-          <div class="feat-head"><h4>프로그램 삭제</h4><span class="feat-num">13</span></div>
+          <div class="feat-head"><h4>프로그램 삭제</h4><span class="feat-num">12</span></div>
           <ul>
             <li>APT(<code>.deb</code>) · Flatpak · 로컬 앱 통합 검색 및 필터</li>
             <li>핵심 시스템 패키지 보호, 일반/완전 삭제(<code>purge</code>) 지원</li>
@@ -675,6 +672,11 @@ sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb</pre>
       <h2 class="section-title">최근 변경 이력</h2>
       <p class="section-sub">주요 기능 추가 및 안정성 개선 내역입니다.</p>
       <ul class="changelog">
+        <li><span class="ver-tag">v0.2.15</span><span>터미널 붙여넣기 앞에 <code>200~</code>가 남는 경우도 방지</span></li>
+        <li><span class="ver-tag">v0.2.13</span><span>재부팅하면 현재 화면(<code>:0</code>) 공유가 풀리던 문제 수정</span></li>
+        <li><span class="ver-tag">v0.2.12</span><span>한영키 메뉴를 <strong>한글 설정</strong>으로 바꾸고 1~4단계 순서로 재구성</span></li>
+        <li><span class="ver-tag">v0.2.11</span><span>원격 데스크톱 재시작 뒤 터미널이 안 열리던 문제 수정, 터미널 붙여넣기 물결(<code>~</code>) 방지 추가</span></li>
+        <li><span class="ver-tag">v0.2.10</span><span><strong>Antigravity IDE 탭 삭제</strong></span></li>
         <li><span class="ver-tag">v0.2.9</span><span><strong>Antigravity IDE 탭에 공식 APT 저장소(<code>antigravity-debian</code>) 원클릭 설치·업데이트·제거</strong> 및 최신 버전 조회 추가</span></li>
         <li><span class="ver-tag">v0.2.8</span><span>시스템 오버레이 배터리 문구 명확화(<code>완충 N분</code> / <code>남음 N시간 N분</code> / <code>전원 연결</code>) 및 <code>upower</code> 남은 시간 폴백 추가</span></li>
         <li><span class="ver-tag">v0.2.7</span><span>앱 이름을 <strong>시나몬 애드온</strong>으로 변경, 전용 SVG 아이콘 적용 및 패키지 설명·다운로드 페이지 추가</span></li>

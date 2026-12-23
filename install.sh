@@ -24,6 +24,8 @@ fi
 chmod +x "${SCRIPT_DIR}/cs_cinammon_addon.py"
 chmod +x "${SCRIPT_DIR}/scripts/privileged-helper.sh"
 chmod +x "${SCRIPT_DIR}/scripts/run-macro.py"
+chmod +x "${SCRIPT_DIR}/scripts/restore-display-env.sh"
+chmod +x "${SCRIPT_DIR}/scripts/wait-for-display.sh"
 chmod +x "${SCRIPT_DIR}/scripts/system-overlay.py"
 
 if [[ "${1:-}" == "--dev" ]]; then
@@ -41,6 +43,8 @@ else
     chmod +x "${INSTALL_DIR}/cs_cinammon_addon.py"
     chmod +x "${INSTALL_DIR}/scripts/privileged-helper.sh"
     chmod +x "${INSTALL_DIR}/scripts/run-macro.py"
+    chmod +x "${INSTALL_DIR}/scripts/restore-display-env.sh"
+    chmod +x "${INSTALL_DIR}/scripts/wait-for-display.sh"
     chmod +x "${INSTALL_DIR}/scripts/system-overlay.py"
     ln -sfn "${INSTALL_DIR}/cs_cinammon_addon.py" "${MODULE_LINK}"
     echo "[완료] 시스템 설치가 완료되었습니다:"

@@ -42,19 +42,44 @@ sudo apt update && sudo apt install -y cinammon-addon
 ### 방법 B: 릴리스 `.deb` 다운로드 후 설치
 
 1. [GitHub Releases](https://github.com/yundo-main/cinammon-addon/releases/latest)에서 `cinammon-addon_0.2.9_all.deb`를 다운로드합니다.
-2. 파일 관리자에서 더블클릭(GDebi)하여 **패키지 설치**를 누르거나 터미널에서 설치합니다:
+2. 파일 관리자에서 더블클릭해 패키지 설치 창에서 설치하거나 터미널에서 설치합니다:
    ```bash
    sudo apt install -y ~/다운로드/cinammon-addon_0.2.9_all.deb
    ```
 
 ### 방법 C: GitHub 소스에서 직접 `.deb` 빌드
 
+1. `git`을 설치합니다. (이미 있으면 건너뜁니다)
+   ```bash
+   sudo apt install -y git
+   ```
+2. 홈 폴더에 소스를 받습니다.
+   ```bash
+   git clone https://github.com/yundo-main/cinammon-addon.git ~/cinammon-addon
+   ```
+3. `.deb` 파일을 만듭니다.
+   ```bash
+   ~/cinammon-addon/scripts/build-deb.sh
+   ```
+4. 만들어진 파일을 설치합니다.
+   ```bash
+   sudo apt install -y ~/cinammon-addon/dist/cinammon-addon_*_all.deb
+   ```
+
+새 버전으로 다시 빌드할 때는 3번 전에 이전 파일을 지웁니다.
 ```bash
-git clone https://github.com/yundo-main/cinammon-addon.git
-cd cinammon-addon
-./scripts/build-deb.sh
-sudo apt install -y ./dist/cinammon-addon_0.2.9_all.deb
+rm -f ~/cinammon-addon/dist/cinammon-addon_*_all.deb
 ```
+
+### 설치 확인 (공통)
+
+1. 아래 명령에서 `install ok installed`와 버전이 나오면 설치된 것입니다.
+   ```bash
+   dpkg -s cinammon-addon | grep -E 'Status|Version'
+   ```
+2. 애드온 창이 열려 있었다면 닫았다가 다시 엽니다.
+
+> `N: Download is performed unsandboxed as root ... '_apt'` 문구는 오류가 아닌 안내입니다. `.deb`가 홈 폴더 안에 있어 관리자 권한으로 대신 읽었다는 뜻이며 설치는 정상 진행됩니다.
 
 ### 업그레이드 및 제거
 

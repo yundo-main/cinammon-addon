@@ -12,7 +12,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Pango
 from xapp.GSettingsWidgets import SettingsPage, SettingsWidget, Switch
 
-from .. import keybindings, shortcuts, taskmgr
+from .. import keybindings, shortcuts, taskmgr, terminal_paste
 from .widgets import ActionRow, HelpBanner, LogConsole, ShortcutCaptureButton, format_accel_label
 
 
@@ -23,7 +23,8 @@ def build_shortcuts_tab() -> SettingsPage:
             "Windows 스타일 추천 단축키, 시스템 단축키, 사용자 앱 단축키를 관리합니다.",
             "• 키 캡처 방법: 단축키 버튼을 클릭한 뒤 원하는 키 조합을 누르세요 (ESC: 취소, BackSpace: 해제).\n"
             "• Win + Shift + S: 소리 애플릿의 기본 단축키 충돌을 자동으로 해제하고 영역 캡처(클립보드)에 연결합니다.\n"
-            "• 적용한 단축키는 Cinnamon 시스템에 영구 저장되므로 애드온 창을 닫아도 계속 동작합니다.",
+            "• 적용한 단축키는 Cinnamon 시스템에 영구 저장되므로 애드온 창을 닫아도 계속 동작합니다.\n"
+            "• 붙여넣기 특수문자 방지: 터미널에 붙여넣은 글 앞뒤에 200~나 ~가 남지 않게 합니다. 새로 여는 터미널부터 적용됩니다.",
         ),
         False,
         True,
@@ -58,6 +59,14 @@ def build_shortcuts_tab() -> SettingsPage:
     win_action.add_action(apply_all_win_btn)
     win_action.add_action(refresh_btn)
     win_sec.add_row(win_action)
+
+    # Section 1.5: Terminal paste cleanup
+    paste_sec = page.add_section("터미널 붙여넣기")
+    paste_sw = Switch(
+        "붙여넣은 글 앞뒤에 200~, ~가 생기지 않게 하기",
+        tooltip="~/.inputrc에 설정을 추가합니다. 새로 여는 터미널부터 적용됩니다.",
+    )
+    paste_sec.add_row(paste_sw)
 
     # Section 2: Core Cinnamon system shortcuts editor
     sys_sec = page.add_section("주요 시스템 단축키 편집")
@@ -207,6 +216,7 @@ def build_shortcuts_tab() -> SettingsPage:
 
             tm_st = taskmgr.get_status()
             taskmgr_sw.content_widget.set_active(tm_st.shortcut_enabled)
+            paste_sw.content_widget.set_active(terminal_paste.is_enabled())
 
             for spec, cap in sys_controls:
                 cur = shortcuts.get_binding_list(spec.schema, spec.gsettings_key)
@@ -230,6 +240,13 @@ def build_shortcuts_tab() -> SettingsPage:
             ok, msg = taskmgr.enable_taskmgr_shortcut()
         else:
             ok, msg = taskmgr.disable_taskmgr_shortcut()
+        log.log_line(f"{'[완료]' if ok else '[오류]'} {msg}")
+        refresh_all()
+
+    def on_paste_toggled(*_args) -> None:
+        if syncing["flag"]:
+            return
+        ok, msg = terminal_paste.set_enabled(paste_sw.content_widget.get_active())
         log.log_line(f"{'[완료]' if ok else '[오류]'} {msg}")
         refresh_all()
 
@@ -305,6 +322,7 @@ def build_shortcuts_tab() -> SettingsPage:
         sw.content_widget.connect("notify::active", lambda *_a, p=preset, s=sw: on_preset_toggled(p, s))
 
     taskmgr_sw.content_widget.connect("notify::active", on_taskmgr_toggled)
+    paste_sw.content_widget.connect("notify::active", on_paste_toggled)
     apply_all_win_btn.connect("clicked", on_apply_all_win)
     refresh_btn.connect("clicked", refresh_all)
     tree.get_selection().connect("changed", on_selection_changed)

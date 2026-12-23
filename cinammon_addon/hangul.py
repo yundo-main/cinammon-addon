@@ -9,7 +9,7 @@ import shutil
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Iterable, Mapping, Optional
 
 from .runner import CommandResult, build_privileged_cmd, launch_detached, run_sync
 
@@ -439,6 +439,34 @@ def get_status(home_dir: Optional[Path] = None) -> HangulStatus:
         fcitx5_optimized=_fcitx5_is_optimized(home / ".config" / "fcitx5"),
         fcitx4_optimized=_fcitx4_is_optimized(home / ".config" / "fcitx"),
     )
+
+
+def is_fcitx_session(env: Optional[Mapping[str, str]] = None) -> bool:
+    """Whether this login session already points applications at fcitx."""
+    return "fcitx" in (os.environ if env is None else env).get("XMODIFIERS", "")
+
+
+def get_setup_steps(status: HangulStatus, fcitx_session: bool) -> list[bool]:
+    """Return whether each of the four guided setup steps is finished, in order.
+
+    A step only counts once every step before it is finished, so the first False is
+    always the one to do next.
+    """
+    checks = (
+        status.fcitx5_installed and status.fcitx5_hangul_installed and status.active_im_config == "fcitx5",
+        status.ralt_hangul_enabled,
+        status.fcitx5_optimized,
+        fcitx_session and status.running_im == "fcitx5",
+    )
+    steps: list[bool] = []
+    for ok in checks:
+        steps.append(ok and all(steps))
+    return steps
+
+
+def request_logout() -> bool:
+    """Open Cinnamon's own logout dialog, which asks before closing anything."""
+    return launch_detached(["cinnamon-session-quit", "--logout"])
 
 
 def optimize_fcitx5_config(

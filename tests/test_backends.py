@@ -3,10 +3,7 @@
 
 from __future__ import annotations
 
-import io
-import os
 import stat
-import tarfile
 import tempfile
 import unittest
 import zipfile
@@ -25,8 +22,10 @@ from cinammon_addon import (
     overlay,
     shortcuts,
     taskmgr,
+    terminal_paste,
     uninstaller,
 )
+
 
 
 class TestHangulBackend(unittest.TestCase):
@@ -121,68 +120,6 @@ class TestBrowsersBackend(unittest.TestCase):
             "  후보: 5.41.429.7-1\n"
         )
         self.assertEqual(browsers.parse_apt_policy(ko_out), (None, "5.41.429.7-1"))
-
-
-class TestAntigravityBackend(unittest.TestCase):
-    def test_install_from_tar_gz_and_uninstall(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            archive = root / "antigravity.tar.gz"
-            install_dir = root / "opt" / "antigravity-ide"
-            apps_dir = root / "applications"
-
-            with tarfile.open(archive, "w:gz") as tf:
-                bin_data = b"#!/bin/sh\necho hi\n"
-                info = tarfile.TarInfo("antigravity-ide/antigravity-ide")
-                info.size = len(bin_data)
-                info.mode = 0o755
-                tf.addfile(info, io.BytesIO(bin_data))
-
-                icon_data = b"<svg></svg>"
-                icon_info = tarfile.TarInfo("antigravity-ide/icon.svg")
-                icon_info.size = len(icon_data)
-                tf.addfile(icon_info, io.BytesIO(icon_data))
-
-            ok, msg, exe = antigravity.install_local_package(
-                source_path=archive,
-                install_dir=install_dir,
-                applications_dir=apps_dir,
-                register_shortcut=True,
-            )
-            self.assertTrue(ok, msg)
-            self.assertIsNotNone(exe)
-            assert exe is not None
-            self.assertTrue(exe.exists())
-            self.assertTrue(bool(exe.stat().st_mode & stat.S_IXUSR))
-
-            desktop = apps_dir / antigravity.DESKTOP_FILE_NAME
-            self.assertTrue(desktop.exists())
-            desktop_text = desktop.read_text(encoding="utf-8")
-            self.assertIn("Name=Antigravity IDE", desktop_text)
-            self.assertIn(str(exe), desktop_text)
-
-            st = antigravity.get_status(install_dir=install_dir, applications_dir=apps_dir)
-            self.assertTrue(st.installed)
-            self.assertEqual(st.install_type, "local")
-
-            ok_rm, _ = antigravity.uninstall_local(install_dir=install_dir, applications_dir=apps_dir)
-            self.assertTrue(ok_rm)
-            self.assertFalse(install_dir.exists())
-            self.assertFalse(desktop.exists())
-
-    def test_zip_path_traversal_rejected(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            bad_zip = root / "evil.zip"
-            with zipfile.ZipFile(bad_zip, "w") as zf:
-                zf.writestr("../escape.txt", "boom")
-
-            with self.assertRaises(ValueError):
-                antigravity.install_local_package(
-                    source_path=bad_zip,
-                    install_dir=root / "install",
-                    applications_dir=root / "apps",
-                )
 
 
 class TestGDriveBackend(unittest.TestCase):
@@ -667,12 +604,8 @@ class TestCrdBackend(unittest.TestCase):
         self.assertIn("alice", cmd_en)
 
 
-class TestAntigravityAptBackend(unittest.TestCase):
-    def test_apt_commands_and_update_available_flag(self) -> None:
-        self.assertIn("install-antigravity-apt", antigravity.build_install_apt_cmd())
-        self.assertIn("update-antigravity-apt", antigravity.build_update_apt_cmd())
-        self.assertIn("remove-antigravity-apt", antigravity.build_remove_apt_cmd())
-
+class TestAntigravityStatus(unittest.TestCase):
+    def test_update_available_flag(self) -> None:
         st_up = antigravity.AntigravityStatus(
             installed=True,
             install_type="apt",
@@ -698,6 +631,53 @@ class TestAntigravityAptBackend(unittest.TestCase):
             apt_repo_configured=True,
         )
         self.assertFalse(st_latest.apt_update_available)
+
+
+class TestHangulSetupSteps(unittest.TestCase):
+    def test_steps_finish_in_order(self) -> None:
+        st = hangul.HangulStatus(
+            active_im_config="ibus", running_im="fcitx5",
+            fcitx5_installed=True, fcitx5_hangul_installed=True, ibus_hangul_installed=False,
+            cinnamon_menu_hangul_enabled=False, ralt_hangul_enabled=True, rctrl_hanja_enabled=False,
+            menu_key_disabled=False, key_repeat_x11_on=True, key_repeat_guard_enabled=False,
+            xkb_options=[], fcitx5_optimized=False, fcitx4_optimized=False,
+        )
+        self.assertEqual(hangul.get_setup_steps(st, True), [False] * 4)
+        st.active_im_config = "fcitx5"
+        self.assertEqual(hangul.get_setup_steps(st, True), [True, True, False, False])
+        st.fcitx5_optimized = True
+        self.assertEqual(hangul.get_setup_steps(st, False), [True, True, True, False])
+        self.assertEqual(hangul.get_setup_steps(st, True), [True] * 4)
+        self.assertTrue(hangul.is_fcitx_session({"XMODIFIERS": "@im=fcitx"}))
+        self.assertFalse(hangul.is_fcitx_session({"XMODIFIERS": "@im=ibus"}))
+
+
+class TestTerminalPaste(unittest.TestCase):
+    def test_enable_disable_keeps_user_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            rc = Path(tmp) / ".inputrc"
+            self.assertTrue(terminal_paste.set_enabled(True, rc)[0])
+            self.assertIn("$include /etc/inputrc", rc.read_text(encoding="utf-8"))
+            self.assertTrue(terminal_paste.is_enabled(rc))
+            # A block from an older version shows as off, and switching on updates it.
+            rc.write_text(rc.read_text(encoding="utf-8").replace('"\\C-v": ""\n', ""), encoding="utf-8")
+            self.assertFalse(terminal_paste.is_enabled(rc))
+            terminal_paste.set_enabled(True, rc)
+            self.assertTrue(terminal_paste.is_enabled(rc))
+            self.assertTrue(terminal_paste.set_enabled(False, rc)[0])
+            self.assertFalse(rc.exists())
+
+            rc.write_text("set bell-style none", encoding="utf-8")
+            terminal_paste.set_enabled(True, rc)
+            terminal_paste.set_enabled(True, rc)
+            text = rc.read_text(encoding="utf-8")
+            self.assertEqual(text.count(terminal_paste.BLOCK_BEGIN), 1)
+            self.assertNotIn("$include", text)
+            terminal_paste.set_enabled(False, rc)
+            self.assertEqual(rc.read_text(encoding="utf-8"), "set bell-style none\n")
+
+            rc.write_text(terminal_paste.BLOCK_BEGIN + "\nset bell-style none\n", encoding="utf-8")
+            self.assertFalse(terminal_paste.set_enabled(False, rc)[0])
 
 
 if __name__ == "__main__":

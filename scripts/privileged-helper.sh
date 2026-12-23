@@ -16,6 +16,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Chrome Remote Desktop clears the desktop user's DISPLAY when it stops; put :0 back.
+restore_display_env() {
+    runuser -u "$1" -- "$(dirname "$(readlink -f "$0")")/restore-display-env.sh" "${2:-0}" \
+        || echo "[안내] 현재 화면(:0) 설정을 복구하지 못했습니다. 로그아웃 후 다시 로그인해 주세요."
+}
+
 download_and_install_deb() {
     local url="$1"
     local label="$2"
@@ -85,67 +91,6 @@ case "$ACTION" in
         echo "[정보] Naver Whale 제거 중..."
         apt-get remove -y naver-whale-stable
         echo "[완료] Naver Whale 제거가 완료되었습니다."
-        ;;
-
-    install-local-deb)
-        DEB_PATH="${1:-}"
-        if [[ -z "$DEB_PATH" || ! -f "$DEB_PATH" ]]; then
-            echo "[오류] 유효한 .deb 파일이 아닙니다: $DEB_PATH" >&2
-            exit 1
-        fi
-        if [[ "${DEB_PATH##*.}" != "deb" ]]; then
-            echo "[오류] .deb 확장자 파일만 설치할 수 있습니다: $DEB_PATH" >&2
-            exit 1
-        fi
-        echo "[정보] 로컬 .deb 패키지 설치 중: $DEB_PATH"
-        apt-get update
-        apt-get install -y "$DEB_PATH"
-        echo "[완료] 로컬 .deb 패키지 설치가 완료되었습니다."
-        ;;
-
-    install-antigravity-apt)
-        echo "[정보] Google Antigravity 공식 APT 서명 키 등록 중..."
-        mkdir -p /etc/apt/keyrings
-        curl -fsSL --retry 3 --connect-timeout 15 \
-            "https://us-central1-apt.pkg.dev/doc/repo-signing-key.gpg" \
-            | gpg --dearmor --yes -o /etc/apt/keyrings/antigravity-repo-key.gpg
-        chmod 644 /etc/apt/keyrings/antigravity-repo-key.gpg
-
-        echo "[정보] Google Antigravity 공식 APT 저장소 등록 중..."
-        cat <<'EOF' > /etc/apt/sources.list.d/antigravity.list
-deb [signed-by=/etc/apt/keyrings/antigravity-repo-key.gpg] https://us-central1-apt.pkg.dev/projects/antigravity-auto-updater-dev/ antigravity-debian main
-EOF
-        chmod 644 /etc/apt/sources.list.d/antigravity.list
-
-        echo "[정보] 패키지 목록 갱신 및 Antigravity 설치 중..."
-        apt-get update
-        apt-get install -y antigravity
-        echo "[완료] Google Antigravity APT 설치 및 자동 업데이트 저장소 등록이 완료되었습니다."
-        ;;
-
-    update-antigravity-apt)
-        if [[ ! -f /etc/apt/sources.list.d/antigravity.list && ! -f /etc/apt/sources.list.d/antigravity.sources ]]; then
-            echo "[정보] Antigravity APT 저장소가 없어 먼저 등록합니다..."
-            mkdir -p /etc/apt/keyrings
-            curl -fsSL --retry 3 --connect-timeout 15 \
-                "https://us-central1-apt.pkg.dev/doc/repo-signing-key.gpg" \
-                | gpg --dearmor --yes -o /etc/apt/keyrings/antigravity-repo-key.gpg
-            chmod 644 /etc/apt/keyrings/antigravity-repo-key.gpg
-            cat <<'EOF' > /etc/apt/sources.list.d/antigravity.list
-deb [signed-by=/etc/apt/keyrings/antigravity-repo-key.gpg] https://us-central1-apt.pkg.dev/projects/antigravity-auto-updater-dev/ antigravity-debian main
-EOF
-            chmod 644 /etc/apt/sources.list.d/antigravity.list
-        fi
-        echo "[정보] Google Antigravity 최신 버전 확인 및 업데이트 중..."
-        apt-get update
-        apt-get install -y --only-upgrade antigravity || apt-get install -y antigravity
-        echo "[완료] Google Antigravity 업데이트가 완료되었습니다."
-        ;;
-
-    remove-antigravity-apt)
-        echo "[정보] Google Antigravity (APT 패키지) 제거 중..."
-        apt-get remove -y antigravity
-        echo "[완료] Google Antigravity 제거가 완료되었습니다."
         ;;
 
     install-rclone)
@@ -428,17 +373,11 @@ PYEOF
             sed -i 's/^allowed_users=.*/allowed_users=anybody/' /etc/X11/Xwrapper.config
         fi
         # Ensure CRD retries automatically after boot until user logs into LightDM (:0 .Xauthority becomes valid)
-        # and restores X11 key auto-repeat (xset r on) after attaching to :0.
+        # and restores X11 key auto-repeat (xset r on) after attaching to :0. At boot it also waits for :0,
+        # because CRD would otherwise start first and open a virtual :20 screen.
         mkdir -p /etc/systemd/system/chrome-remote-desktop@.service.d
-        cat <<'EOF' > /etc/systemd/system/chrome-remote-desktop@.service.d/display0-restart.conf
-[Unit]
-StartLimitIntervalSec=0
-
-[Service]
-Restart=on-failure
-RestartSec=10
-ExecStartPost=-/bin/sh -c 'sleep 4 && DISPLAY=:0 XAUTHORITY=/home/%i/.Xauthority xset r on'
-EOF
+        install -m 644 "$(dirname "$(readlink -f "$0")")/crd-display0.conf" \
+            /etc/systemd/system/chrome-remote-desktop@.service.d/display0-restart.conf
         systemctl daemon-reload
         echo "[완료] 부팅 후 로그인 대기 자동 재시도 설정(display0-restart.conf)을 적용했습니다."
         if systemctl is-active --quiet "chrome-remote-desktop@${TARGET_USER}.service" \
@@ -446,6 +385,7 @@ EOF
             systemctl restart "chrome-remote-desktop@${TARGET_USER}.service"
             echo "[완료] chrome-remote-desktop@${TARGET_USER}.service를 재시작했습니다."
         fi
+        restore_display_env "$TARGET_USER" 4
         ;;
 
     restore-crd-virtual)
@@ -468,6 +408,7 @@ EOF
             systemctl restart "chrome-remote-desktop@${TARGET_USER}.service"
             echo "[완료] chrome-remote-desktop@${TARGET_USER}.service를 재시작했습니다."
         fi
+        restore_display_env "$TARGET_USER" 4
         ;;
 
     crd-service)
@@ -481,10 +422,12 @@ EOF
         case "$SUB_ACT" in
             start|restart|stop|enable|disable)
                 systemctl "$SUB_ACT" "$SVC"
+                [[ "$SUB_ACT" == "enable" || "$SUB_ACT" == "disable" ]] || restore_display_env "$TARGET_USER" 4
                 echo "[완료] ${SVC} -> ${SUB_ACT} 완료"
                 ;;
             enable-now)
                 systemctl enable --now "$SVC"
+                restore_display_env "$TARGET_USER" 4
                 echo "[완료] ${SVC} 부팅 자동 실행 활성화 및 시작 완료"
                 ;;
             *)
