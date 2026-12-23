@@ -6,14 +6,15 @@ from __future__ import annotations
 import stat
 import tempfile
 import unittest
+from unittest import mock
 import zipfile
 from pathlib import Path
 
+from cinammon_addon.runner import CommandResult
 from cinammon_addon import (
-    antigravity,
     browsers,
     crd,
-    desktop_icons,
+    desktop_files,
     fonts,
     gdrive,
     hangul,
@@ -268,52 +269,29 @@ class TestFontsBackend(unittest.TestCase):
         )
 
 
-class TestDesktopIconsBackend(unittest.TestCase):
-    def test_create_list_and_remove_desktop_shortcuts(self) -> None:
+class TestDesktopFiles(unittest.TestCase):
+    def test_parse_prefers_korean_name_and_skips_hidden_entries(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            desk = Path(tmp) / "바탕화면"
-
-            ok_cmd, msg_cmd, p_cmd = desktop_icons.create_desktop_shortcut(
-                name="내 앱 테스트",
-                kind="command",
-                target="/usr/bin/gnome-system-monitor",
-                icon="utilities-system-monitor",
-                desktop_dir=desk,
-            )
-            self.assertTrue(ok_cmd, msg_cmd)
-            assert p_cmd is not None
-            self.assertTrue(p_cmd.exists())
-            self.assertTrue(bool(p_cmd.stat().st_mode & stat.S_IXUSR))
-
-            ok_url, msg_url, p_url = desktop_icons.create_desktop_shortcut(
-                name="구글 드라이브 웹",
-                kind="url",
-                target="drive.google.com",
-                web_app_mode=False,
-                desktop_dir=desk,
-            )
-            self.assertTrue(ok_url, msg_url)
-            assert p_url is not None
-            self.assertIn("https://drive.google.com", p_url.read_text(encoding="utf-8"))
-
-            ok_dir, msg_dir, p_dir = desktop_icons.create_desktop_shortcut(
-                name="프로젝트 폴더",
-                kind="folder",
-                target=tmp,
-                desktop_dir=desk,
-            )
-            self.assertTrue(ok_dir, msg_dir)
-            assert p_dir is not None
-
-            listed = desktop_icons.list_desktop_shortcuts(desktop_dir=desk)
-            self.assertEqual(len(listed), 3)
-
-            ok_rm, _ = desktop_icons.remove_desktop_shortcut(p_cmd)
-            self.assertTrue(ok_rm)
-            self.assertEqual(len(desktop_icons.list_desktop_shortcuts(desktop_dir=desk)), 2)
+            path = Path(tmp) / "app.desktop"
+            body = "[Desktop Entry]\nName=App\nName[ko]=앱\nExec=app %U\nIcon=app\n[Desktop Action x]\nName=Other\n"
+            path.write_text(body, encoding="utf-8")
+            info = desktop_files.parse_desktop_file(path)
+            assert info is not None
+            self.assertEqual((info.name, info.exec_cmd, info.icon), ("앱", "app %U", "app"))
+            path.write_text(body.replace("Icon=app\n", "Icon=app\nNoDisplay=true\n"), encoding="utf-8")
+            self.assertIsNone(desktop_files.parse_desktop_file(path))
 
 
 class TestUninstallerBackend(unittest.TestCase):
+    def test_apt_programs_are_read_from_desktop_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "app.desktop"
+            path.write_text("[Desktop Entry]\nName=App\nExec=app\n", encoding="utf-8")
+            result = CommandResult(1, "", "")
+            with mock.patch.object(uninstaller, "run_sync", return_value=result) as run:
+                self.assertEqual(uninstaller.list_apt_gui_programs(Path(tmp)), [])
+            self.assertTrue(run.called)
+
     def test_protected_and_invalid_apt_packages_blocked(self) -> None:
         self.assertTrue(uninstaller.is_protected_apt_package("cinnamon"))
         self.assertTrue(uninstaller.is_protected_apt_package("linux-image-generic"))
@@ -604,33 +582,44 @@ class TestCrdBackend(unittest.TestCase):
         self.assertIn("alice", cmd_en)
 
 
-class TestAntigravityStatus(unittest.TestCase):
-    def test_update_available_flag(self) -> None:
-        st_up = antigravity.AntigravityStatus(
-            installed=True,
-            install_type="apt",
-            exec_path=Path("/usr/bin/antigravity"),
-            desktop_file=Path("/usr/share/applications/antigravity.desktop"),
-            icon_path="antigravity",
-            apt_installed=True,
-            apt_version="1.13.3-1",
-            apt_candidate="1.14.2-1",
-            apt_repo_configured=True,
+class TestCrdSetupSteps(unittest.TestCase):
+    def _status(self, **kw) -> crd.CrdStatus:
+        base = dict(
+            username="alice", installed=False, version=None, held=False, service_active=False,
+            service_enabled=False, host_registered=False, display0_patched=False, xwrapper_anybody=True,
+            session_script_ready=True, active_host_display=None,
         )
-        self.assertTrue(st_up.apt_update_available)
+        base.update(kw)
+        return crd.CrdStatus(**base)
 
-        st_latest = antigravity.AntigravityStatus(
-            installed=True,
-            install_type="apt",
-            exec_path=Path("/usr/bin/antigravity"),
-            desktop_file=None,
-            icon_path="antigravity",
-            apt_installed=True,
-            apt_version="1.14.2-1",
-            apt_candidate="1.14.2-1",
-            apt_repo_configured=True,
-        )
-        self.assertFalse(st_latest.apt_update_available)
+    def test_steps_finish_in_order(self) -> None:
+        self.assertEqual(crd.get_setup_steps(self._status()), [False] * 4)
+        # Registered before the screen sharing step: step 2 is still the next one
+        st = self._status(installed=True, host_registered=True, service_active=True, service_enabled=True)
+        self.assertEqual(crd.get_setup_steps(st), [True, False, False, False])
+        st.display0_patched = True
+        self.assertEqual(crd.get_setup_steps(st), [True] * 4)
+        st.service_enabled = False
+        self.assertEqual(crd.get_setup_steps(st), [True, True, True, False])
+
+    def test_host_owner_reads_only_the_account(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            conf = Path(tmp)
+            self.assertFalse(crd.is_host_registered(conf))
+            self.assertIsNone(crd.get_host_owner(conf))
+            (conf / "host#1.json").write_text("not json", encoding="utf-8")
+            self.assertIsNone(crd.get_host_owner(conf))
+            (conf / "host#2.json").write_text(
+                '{"host_owner": "alice@example.com", "private_key": "x"}', encoding="utf-8"
+            )
+            self.assertTrue(crd.is_host_registered(conf))
+            self.assertEqual(crd.get_host_owner(conf), "alice@example.com")
+
+    def test_registration_terminal_keeps_no_history(self) -> None:
+        with mock.patch.object(crd, "find_terminal_command", side_effect=lambda c: ["term", c]), \
+                mock.patch.object(crd, "launch_detached", return_value=True) as launch:
+            self.assertTrue(crd.open_registration_terminal())
+        self.assertIn("HISTFILE= exec bash -i", launch.call_args[0][0][1])
 
 
 class TestHangulSetupSteps(unittest.TestCase):

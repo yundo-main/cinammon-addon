@@ -96,12 +96,12 @@ Depends: python3 (>= 3.10), python3-gi, python3-xapp, python3-cairo, cinnamon, p
 Recommends: xdotool, xclip, rclone, fuse3, flatpak
 Maintainer: yundo-main <yundo-main@users.noreply.github.com>
 Description: Cinnamon Addon for Linux Mint System Settings
- A unified Cinnamon System Settings module providing 12 Korean user and
+ A unified Cinnamon System Settings module providing 11 Korean user and
  developer utilities: Hangul toggle optimization, Windows-style shortcuts,
  macro editor, Chrome/Whale installer,
  Google Drive mount, Chrome Remote Desktop (:0 live sharing & auto-login),
  task manager, memory optimizer, desktop CPU/RAM/Battery overlay, font
- manager, desktop icon creator, and safe program uninstaller.
+ manager, and safe program uninstaller.
 EOF
 
 cat <<'EOF' > "${STAGE_DIR}/DEBIAN/postinst"

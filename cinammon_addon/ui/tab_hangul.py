@@ -10,11 +10,16 @@ from gi.repository import Gtk
 from xapp.GSettingsWidgets import SettingsPage, Switch
 
 from .. import hangul
-from .widgets import ActionRow, HelpBanner, LogConsole, StatusRow
-
-_DONE = "<span foreground='#2ec27e'><b>완료</b></span>"
-_NEXT = "<span foreground='#e5a50a'><b>지금 할 차례</b></span>"
-_WAIT = "<span foreground='#888888'>대기</span>"
+from .widgets import (
+    STEP_DONE,
+    STEP_NEXT,
+    STEP_WAIT,
+    ActionRow,
+    HelpBanner,
+    LogConsole,
+    StatusRow,
+    set_suggested,
+)
 
 _STEP_TITLES = (
     "1단계  한글 입력기 설치",
@@ -108,13 +113,9 @@ def build_hangul_tab() -> SettingsPage:
             steps = hangul.get_setup_steps(st, hangul.is_fcitx_session())
             current = steps.index(False) if False in steps else len(steps)
             for idx, (row, btn) in enumerate(zip(progress_rows, step_buttons)):
-                row.set_value(_DONE if idx < current else _NEXT if idx == current else _WAIT, markup=True)
+                row.set_value(STEP_DONE if idx < current else STEP_NEXT if idx == current else STEP_WAIT, markup=True)
                 btn.set_sensitive(idx <= current and not log.busy)
-                ctx = btn.get_style_context()
-                if idx == current:
-                    ctx.add_class("suggested-action")
-                else:
-                    ctx.remove_class("suggested-action")
+                set_suggested(btn, idx == current)
 
             packages_ready = st.fcitx5_installed and st.fcitx5_hangul_installed
             if steps[0]:
