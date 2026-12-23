@@ -52,6 +52,8 @@ GPG 서명된 GitHub Pages APT 저장소를 등록해 설치합니다. 이후 **
 curl -fsSL https://yundo-main.github.io/cinammon-addon/install.sh | sudo bash
 ```
 
+> 2026년 12월 23일에 서명 키를 새로 만들었습니다. 그 전에 이 방법으로 설치했다면 위 명령을 **한 번만 다시 실행**하세요. 그래야 업데이트를 계속 받을 수 있습니다.
+
 ### 2) `.deb` 패키지로 직접 빌드·설치
 
 ```bash

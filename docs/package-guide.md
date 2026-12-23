@@ -32,6 +32,8 @@ GPG 서명된 공식 GitHub Pages APT 저장소를 등록해 설치합니다. �
 curl -fsSL https://yundo-main.github.io/cinammon-addon/install.sh | sudo bash
 ```
 
+> 2026년 12월 23일에 서명 키를 새로 만들었습니다. 그 전에 이 방법으로 설치했다면 위 명령을 **한 번만 다시 실행**하세요. 그래야 업데이트를 계속 받을 수 있습니다.
+
 **수동으로 APT 저장소 등록하기**
 ```bash
 curl -fsSL https://yundo-main.github.io/cinammon-addon/apt/cinammon-addon.gpg | sudo tee /usr/share/keyrings/cinammon-addon-archive-keyring.gpg > /dev/null
