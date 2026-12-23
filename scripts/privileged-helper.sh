@@ -328,7 +328,9 @@ EOF
             echo "[오류] shared_lib.py를 찾을 수 없습니다. 먼저 Chrome Remote Desktop을 설치해 주세요." >&2
             exit 1
         fi
-        if [[ ! -f "${SHARED_LIB}.orig" ]]; then
+        # Refresh the backup after a reinstall, so restoring never brings back an older version
+        if [[ ! -f "${SHARED_LIB}.orig" ]] \
+            || ! grep -qF "Attaching Chrome Remote Desktop directly to existing display :0." "$SHARED_LIB"; then
             cp "$SHARED_LIB" "${SHARED_LIB}.orig"
             echo "[정보] 원본 백업 생성: ${SHARED_LIB}.orig"
         fi

@@ -14,6 +14,11 @@ from xapp.GSettingsWidgets import SettingsLabel, SettingsWidget
 from ..runner import run_async_stream
 
 
+# Progress markers shared by the guided setup pages
+STEP_DONE = "<span foreground='#2ec27e'><b>완료</b></span>"
+STEP_NEXT = "<span foreground='#e5a50a'><b>지금 할 차례</b></span>"
+STEP_WAIT = "<span foreground='#888888'>대기</span>"
+
 _MODIFIER_KEYVALS = {
     Gdk.KEY_Shift_L,
     Gdk.KEY_Shift_R,
@@ -124,6 +129,15 @@ class ShortcutCaptureButton(Gtk.Box):
         if accel:
             self.set_accel(accel, notify=True)
         return True
+
+
+def set_suggested(button: Gtk.Button, suggested: bool) -> None:
+    """Highlight a button as the one to press next."""
+    ctx = button.get_style_context()
+    if suggested:
+        ctx.add_class("suggested-action")
+    else:
+        ctx.remove_class("suggested-action")
 
 
 class HelpBanner(Gtk.Box):

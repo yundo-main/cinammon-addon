@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tab: Chrome Remote Desktop Mint-compatible installer, :0 live-display patch, and manual viewer."""
+"""Tab: Guided Chrome Remote Desktop setup (five steps in order) plus optional settings."""
 
 from __future__ import annotations
 
@@ -10,319 +10,298 @@ from gi.repository import GLib, Gtk
 from xapp.GSettingsWidgets import SettingsPage, Switch
 
 from .. import crd
-from .widgets import ActionRow, HelpBanner, LogConsole, StatusRow
+from .widgets import (
+    STEP_DONE,
+    STEP_NEXT,
+    STEP_WAIT,
+    ActionRow,
+    HelpBanner,
+    LogConsole,
+    StatusRow,
+    set_suggested,
+)
+
+_STEP_TITLES = (
+    "1단계  설치",
+    "2단계  현재 화면 공유",
+    "3단계  구글 계정 등록",
+    "4단계  원격 서비스 켜기",
+    "5단계  다른 기기에서 접속",
+)
+
+_STEP_NOTES = (
+    "Chrome Remote Desktop을 민트에 맞게 설치합니다.",
+    "지금 보고 있는 화면을 그대로 공유합니다. 등록보다 먼저 적용해야 별도 화면이 생기지 않습니다.",
+    "등록 페이지에서 Debian Linux 명령을 복사한 뒤, 터미널에 붙여넣고 PIN을 정합니다. "
+    "페이지에서 .deb 파일은 받지 않아도 됩니다.",
+    "원격 접속을 켜고, PC를 켤 때마다 자동으로 시작하게 합니다.",
+    "휴대폰이나 다른 PC에서 접속되는지 확인합니다.",
+)
+
+_CONNECT_GUIDE = (
+    "1. 다른 기기에서 remotedesktop.google.com/access 를 열거나 Chrome 원격 데스크톱 앱을 켭니다.\n\n"
+    "2. 아래 계정으로 로그인합니다. 계정이 다르면 이 PC가 목록에 나오지 않습니다.\n"
+    "    {owner}\n\n"
+    "3. 목록에서 이 PC를 누르고, 등록할 때 정한 PIN을 입력합니다.\n"
+    "    이 PC에서 목록을 열면 '이 기기'가 아니라 '원격 기기'에 나올 수 있습니다. 접속에는 문제가 없습니다.\n\n"
+    "PC가 오프라인으로 나오면 4단계를 다시 누르세요."
+)
+
+# Registration happens in a terminal, so look for the result every 3 seconds for up to 15 minutes
+_REGISTER_POLL_SECONDS = 3
+_REGISTER_POLL_LIMIT = 300
 
 
 def build_crd_tab() -> SettingsPage:
     page = SettingsPage()
     page.pack_start(
         HelpBanner(
-            "Chrome Remote Desktop을 Mint 22.x 호환 설치하고, 현재 실제 화면(:0)을 그대로 실시간 제어하도록 설정합니다.",
-            "• 권장 순서: ① 'CRD 설치(Mint 호환)' → ② '현재 화면(:0) 실시간 공유 적용' → ③ '원격 등록 페이지(Headless)'에서 명령 복사·실행 → ④ '서비스 시작/재시작'.\n"
-            "• 부팅 직후 원격 접속: '자동 로그인 + 즉시 잠금'을 켜면 PC 전원만 켜도 15초 내 원격 온라인이 되며, 물리 화면은 잠금 상태로 보호됩니다.\n"
-            "• libxtst6 호환: Ubuntu 24.04(Mint 22.x)의 2:1.2.3 버전에 맞게 자동 리패키징 후 apt-mark hold로 보호합니다.\n"
-            "• 상세 절차와 트러블슈팅은 아래 '전체 매뉴얼 보기' 버튼에서 언제든 확인할 수 있습니다.",
+            "1단계부터 5단계까지 순서대로 누르면 다른 기기에서 이 PC에 접속할 수 있습니다.",
+            "• 앞 단계가 끝나야 다음 단계 버튼이 켜집니다. 이미 끝난 단계는 '완료'로 표시됩니다.\n"
+            "• 1단계와 2단계는 관리자 암호가 필요합니다. 설치 파일은 자동으로 받습니다.\n"
+            "• 3단계는 [등록 페이지 열기]에서 시작 → 다음 → 승인을 누르고 Debian Linux 명령을 복사합니다. "
+            "이어서 [터미널 열기]를 누르고 Ctrl+Shift+V로 붙여넣은 뒤 PIN을 정합니다.\n"
+            "• 등록 명령에는 인증 코드가 들어 있습니다. 애드온은 이 명령을 저장하지 않으며, 다른 사람에게 보내지 마세요.\n"
+            "• 3단계를 마치면 4단계가 자동으로 완료될 수 있습니다.\n"
+            "• 5단계는 등록한 것과 같은 구글 계정으로 접속해야 합니다.\n"
+            "• 추가 설정은 필요한 것만 켜면 됩니다.",
         ),
         False,
         True,
         0,
     )
-    log = LogConsole("Chrome Remote Desktop 로그", height=130)
+    log = LogConsole("원격 데스크톱 작업 로그", height=130)
 
-    # Section 1: Live status
-    status_sec = page.add_section("Chrome Remote Desktop 현재 상태")
-    pkg_row = StatusRow("패키지 설치 상태")
-    svc_row = StatusRow("호스트 서비스 상태")
-    mode_row = StatusRow("화면 공유 모드")
-    boot_row = StatusRow("부팅 원격 준비 (자동 로그인 / 잠금)")
-    host_row = StatusRow("Google 계정 등록 / Xwrapper")
-    status_sec.add_row(pkg_row)
-    status_sec.add_row(svc_row)
-    status_sec.add_row(mode_row)
-    status_sec.add_row(boot_row)
-    status_sec.add_row(host_row)
+    # Section 1: Progress
+    progress_sec = page.add_section("진행 상태")
+    progress_rows = [StatusRow(title) for title in _STEP_TITLES]
+    owner_row = StatusRow("등록된 구글 계정")
+    screen_row = StatusRow("공유 중인 화면")
+    for row in (*progress_rows, owner_row, screen_row):
+        progress_sec.add_row(row)
 
-    # Section 2: Install & Display :0 patch
-    install_sec = page.add_section("설치 및 현재 화면(:0) 실시간 공유 설정")
-
-    pkg_action = ActionRow(
-        "Chrome Remote Desktop 패키지 관리",
-        "공식 .deb를 내려받아 libxtst6 호환 리패키징·apt-mark hold·그룹·Xwrapper까지 한 번에 설정합니다.",
+    # Section 2: Guided steps
+    steps_sec = page.add_section("순서대로 누르기")
+    install_btn = Gtk.Button()
+    share_btn = Gtk.Button()
+    register_btn = Gtk.Button(label="등록 페이지 열기")
+    terminal_btn = Gtk.Button(label="터미널 열기")
+    service_btn = Gtk.Button()
+    connect_btn = Gtk.Button(label="접속 방법 보기")
+    step_buttons = (
+        (install_btn,),
+        (share_btn,),
+        (register_btn, terminal_btn),
+        (service_btn,),
+        (connect_btn,),
     )
-    install_btn = Gtk.Button(label="CRD 설치 (Mint 호환)")
-    install_btn.set_tooltip_text("공식 .deb를 다운로드해 Linux Mint 22.x 호환 리패키징 후 설치합니다.")
-    install_btn.get_style_context().add_class("suggested-action")
+    for title, note, buttons in zip(_STEP_TITLES, _STEP_NOTES, step_buttons):
+        row = ActionRow(title, note)
+        for btn in buttons:
+            row.add_action(btn)
+        steps_sec.add_row(row)
+
+    # Section 3: Optional settings
+    extra_sec = page.add_section("추가 설정 (선택)")
+    autologin_switch = Switch(
+        "부팅하면 자동 로그인",
+        tooltip="PC를 켜기만 해도 원격 접속이 됩니다. 화면 잠금도 함께 켜지고 꺼집니다.",
+    )
+    lock_switch = Switch(
+        "로그인 직후 화면 잠금",
+        tooltip="자동 로그인한 뒤 바로 화면을 잠가, PC 앞의 다른 사람이 쓰지 못하게 합니다.",
+    )
+    extra_sec.add_row(autologin_switch)
+    extra_sec.add_row(lock_switch)
+
+    service_row = ActionRow("원격 서비스", "접속이 안 될 때 다시 시작하거나, 원격 접속을 잠시 멈춥니다.")
+    restart_btn = Gtk.Button(label="재시작")
+    stop_btn = Gtk.Button(label="중지")
+    service_row.add_action(restart_btn)
+    service_row.add_action(stop_btn)
+    extra_sec.add_row(service_row)
+
+    virtual_row = ActionRow("가상 화면으로 되돌리기", "현재 화면 대신 별도의 새 화면을 쓰는 원래 방식으로 되돌립니다.")
+    virtual_btn = Gtk.Button(label="되돌리기")
+    virtual_row.add_action(virtual_btn)
+    extra_sec.add_row(virtual_row)
+
+    remove_row = ActionRow("Chrome Remote Desktop 제거", "원격 서비스를 끄고 프로그램을 삭제합니다.")
     remove_btn = Gtk.Button(label="제거")
-    remove_btn.set_tooltip_text("chrome-remote-desktop 서비스와 패키지를 완전히 제거합니다.")
     remove_btn.get_style_context().add_class("destructive-action")
-    refresh_btn = Gtk.Button(label="새로고침")
-    refresh_btn.set_tooltip_text("현재 설치·서비스·DISPLAY 연결 상태를 다시 확인합니다.")
-    pkg_action.add_action(install_btn)
-    pkg_action.add_action(remove_btn)
-    pkg_action.add_action(refresh_btn)
-    install_sec.add_row(pkg_action)
+    remove_row.add_action(remove_btn)
+    extra_sec.add_row(remove_row)
 
-    mode_action = ActionRow(
-        "화면 공유 모드 전환",
-        "기본 가상 세션(:20) 대신 현재 모니터(:0)를 그대로 실시간 공유하도록 shared_lib.py를 패치·복원합니다.",
-    )
-    patch0_btn = Gtk.Button(label="현재 화면(:0) 공유 적용")
-    patch0_btn.set_tooltip_text("shared_lib.py 원본을 백업(.orig)한 뒤 현재 모니터(:0) 직결 패치를 적용합니다.")
-    patch0_btn.get_style_context().add_class("suggested-action")
-    restore_btn = Gtk.Button(label="가상 세션(:20) 복원")
-    restore_btn.set_tooltip_text("백업해 둔 shared_lib.py.orig로 되돌려 별도 가상 세션(:20) 모드를 사용합니다.")
-    session_btn = Gtk.Button(label="세션 스크립트 생성")
-    session_btn.set_tooltip_text("~/.chrome-remote-desktop-session에 독립 D-Bus Cinnamon2D 폴백 스크립트를 저장합니다.")
-    mode_action.add_action(patch0_btn)
-    mode_action.add_action(restore_btn)
-    mode_action.add_action(session_btn)
-    install_sec.add_row(mode_action)
-
-    # Section 2.5: Boot-time remote readiness (Auto-login + Auto-lock)
-    boot_sec = page.add_section("부팅 직후 원격 접속 설정 (로그인 전 자동 준비)")
-
-    autologin_action = ActionRow(
-        "LightDM 부팅 자동 로그인",
-        "PC 전원을 켜면 자동으로 바탕화면 세션(:0)을 열어 15초 내 원격 접속이 가능하도록 합니다. (보안을 위해 아래 '자동 화면 잠금'과 함께 사용 권장)",
-    )
-    autologin_lock_btn = Gtk.Button(label="자동 로그인 + 잠금 켜기 (추천)")
-    autologin_lock_btn.set_tooltip_text("LightDM 자동 로그인과 로그인 직후 자동 화면 잠금을 한 번에 활성화합니다. (보안 유지 + 부팅 즉시 원격 대기)")
-    autologin_lock_btn.get_style_context().add_class("suggested-action")
-    autologin_only_btn = Gtk.Button(label="자동 로그인만 켜기")
-    autologin_only_btn.set_tooltip_text("잠금 없이 부팅 시 바로 바탕화면으로 자동 로그인합니다.")
-    autologin_off_btn = Gtk.Button(label="자동 로그인 끄기")
-    autologin_off_btn.set_tooltip_text("자동 로그인 설정을 해제하고 일반 로그인 화면을 사용합니다.")
-    autologin_action.add_action(autologin_lock_btn)
-    autologin_action.add_action(autologin_only_btn)
-    autologin_action.add_action(autologin_off_btn)
-    boot_sec.add_row(autologin_action)
-
-    lock_on_login_switch = Switch(
-        "로그인 직후 자동 화면 잠금 (cinnamon-screensaver)",
-        tooltip="자동 로그인 2초 뒤 즉시 잠금 화면을 띄워 물리적 보안을 유지하면서 원격 데스크톱 접속·잠금 해제를 허용합니다.",
-    )
-    boot_sec.add_row(lock_on_login_switch)
-    boot_sec.add_note(
-        "참고: 자동 로그인 사용 시 최초 1회 로그인 키링(Keyring) 잠금 해제 창이 뜰 수 있습니다. "
-        "'자동 로그인만 켜기'와 '자동 로그인 + 잠금 켜기' 중 원하는 방식을 자유롭게 전환할 수 있습니다."
-    )
-
-    # Section 3: Service control & Registration & Manual
-    svc_sec = page.add_section("서비스 제어 · 호스트 등록 · 매뉴얼")
-
-    svc_action = ActionRow(
-        "호스트 서비스 제어 (systemd)",
-        "chrome-remote-desktop@사용자 서비스를 시작·재시작·중지하거나 부팅 자동 실행을 설정합니다.",
-    )
-    start_svc_btn = Gtk.Button(label="시작 / 재시작")
-    start_svc_btn.set_tooltip_text("chrome-remote-desktop 호스트 서비스를 시작(또는 재시작)하고 부팅 자동 실행을 켭니다.")
-    start_svc_btn.get_style_context().add_class("suggested-action")
-    stop_svc_btn = Gtk.Button(label="중지")
-    stop_svc_btn.set_tooltip_text("실행 중인 Chrome Remote Desktop 호스트 서비스를 중지합니다.")
-    svc_action.add_action(start_svc_btn)
-    svc_action.add_action(stop_svc_btn)
-    svc_sec.add_row(svc_action)
-
-    link_action = ActionRow(
-        "Google 원격 등록 페이지 및 매뉴얼",
-        "브라우저에서 원격 호스트를 등록하거나 저장된 한국어 매뉴얼을 바로 열어봅니다.",
-    )
-    headless_btn = Gtk.Button(label="원격 등록 (Headless)")
-    headless_btn.set_tooltip_text("https://remotedesktop.google.com/headless 를 열어 등록 명령을 발급받습니다.")
-    access_btn = Gtk.Button(label="원격 접속 페이지")
-    access_btn.set_tooltip_text("https://remotedesktop.google.com/access 를 열어 온라인 상태와 연결을 확인합니다.")
-    manual_btn = Gtk.Button(label="전체 매뉴얼 보기")
-    manual_btn.set_tooltip_text("docs/chrome-remote-desktop-manual.md 저장 문서를 팝업 창으로 엽니다.")
-    link_action.add_action(headless_btn)
-    link_action.add_action(access_btn)
-    link_action.add_action(manual_btn)
-    svc_sec.add_row(link_action)
+    # Section 4: Help
+    help_sec = page.add_section("도움말")
+    help_row = ActionRow("상세 도움말", "같은 1~5단계 순서의 설명과 문제 해결 방법입니다.")
+    manual_btn = Gtk.Button(label="열기")
+    help_row.add_action(manual_btn)
+    help_sec.add_row(help_row)
 
     page.pack_start(log, False, True, 0)
 
-    busy_buttons = [
-        install_btn,
+    busy_widgets = [
+        *(btn for buttons in step_buttons for btn in buttons),
+        autologin_switch,
+        restart_btn,
+        stop_btn,
+        virtual_btn,
         remove_btn,
-        patch0_btn,
-        restore_btn,
-        start_svc_btn,
-        stop_svc_btn,
-        autologin_lock_btn,
-        autologin_only_btn,
-        autologin_off_btn,
     ]
-    syncing = {"flag": False}
+    state = {"syncing": False, "poll_id": 0, "polls": 0}
+
+    def report(ok: bool, msg: str) -> None:
+        log.log_line(f"{'[완료]' if ok else '[오류]'} {msg}")
 
     def refresh_status(*_args) -> None:
-        syncing["flag"] = True
+        if log.busy:
+            return
+        state["syncing"] = True
         try:
             st = crd.get_status()
-            if st.installed:
-                hold_txt = " · 업데이트 보류(hold)" if st.held else ""
-                ver_txt = GLib.markup_escape_text(st.version or "")
-                pkg_row.set_value(f"<span foreground='#2ec27e'><b>설치됨 ({ver_txt}{hold_txt})</b></span>", markup=True)
-                install_btn.set_label("재설치 (Mint 호환)")
-            else:
-                pkg_row.set_value("<span foreground='#888888'>미설치</span>", markup=True)
-                install_btn.set_label("CRD 설치 (Mint 호환)")
+            steps = crd.get_setup_steps(st)
+            current = steps.index(False) if False in steps else len(steps)
+            for idx, (row, buttons) in enumerate(zip(progress_rows, step_buttons)):
+                row.set_value(STEP_DONE if idx < current else STEP_NEXT if idx == current else STEP_WAIT, markup=True)
+                for btn in buttons:
+                    btn.set_sensitive(idx <= current)
+                    set_suggested(btn, idx == current)
 
-            if st.service_active:
-                en_txt = "부팅 자동 실행 ON" if st.service_enabled else "자동 실행 OFF"
-                dpy_txt = f" · DISPLAY={st.active_host_display}" if st.active_host_display else ""
-                svc_row.set_value(
-                    f"<span foreground='#2ec27e'><b>실행 중 ({en_txt}{GLib.markup_escape_text(dpy_txt)})</b></span>",
-                    markup=True,
+            install_btn.set_label("다시 설치" if steps[0] else "설치")
+            share_btn.set_label("다시 적용" if steps[1] else "적용")
+            service_btn.set_label("다시 켜기" if steps[3] else "켜기")
+
+            if st.host_registered:
+                owner_row.set_value(st.host_owner or "등록됨 (계정 확인 불가)")
+            else:
+                owner_row.set_value("아직 등록하지 않음")
+
+            if not st.service_active or not st.active_host_display:
+                screen_row.set_value("-")
+            elif st.active_host_display.split(".")[0] == ":0":
+                screen_row.set_value("현재 화면 (:0)")
+            else:
+                display = GLib.markup_escape_text(st.active_host_display)
+                screen_row.set_value(
+                    f"<span foreground='#e5a50a'><b>별도 가상 화면 ({display})</b></span>", markup=True
                 )
-            else:
-                svc_row.set_value("<span foreground='#888888'>중지됨</span>", markup=True)
 
-            if st.display0_patched:
-                mode_row.set_value("<span foreground='#2ec27e'><b>현재 화면(:0) 실시간 공유 패치 적용됨</b></span>", markup=True)
-            elif st.installed:
-                mode_row.set_value("<span foreground='#e5a50a'>기본 가상 세션(:20) 모드</span>", markup=True)
-            else:
-                mode_row.set_value("-")
-
-            if st.lightdm_autologin_enabled and st.lock_on_login_enabled:
-                boot_row.set_value("<span foreground='#2ec27e'><b>자동 로그인 ON · 자동 잠금 ON (보안 원격 대기)</b></span>", markup=True)
-            elif st.lightdm_autologin_enabled:
-                boot_row.set_value("<span foreground='#e5a50a'><b>자동 로그인 ON · 잠금 OFF (바로 바탕화면)</b></span>", markup=True)
-            elif st.lock_on_login_enabled:
-                boot_row.set_value("자동 로그인 OFF · 자동 잠금 ON")
-            else:
-                boot_row.set_value("<span foreground='#888888'>자동 로그인 OFF (수동 로그인 후 원격 시작)</span>", markup=True)
-
-            reg_txt = "호스트 등록됨" if st.host_registered else "미등록 (Headless 등록 필요)"
-            xw_txt = "Xwrapper 허용됨" if st.xwrapper_anybody else "Xwrapper=console"
-            host_row.set_value(f"{reg_txt} · {xw_txt}")
-
-            lock_on_login_switch.content_widget.set_active(st.lock_on_login_enabled)
+            autologin_switch.content_widget.set_active(st.lightdm_autologin_enabled)
+            lock_switch.content_widget.set_active(st.lock_on_login_enabled)
+            autologin_switch.set_sensitive(True)
+            restart_btn.set_sensitive(st.installed and st.host_registered)
+            stop_btn.set_sensitive(st.service_active)
+            virtual_btn.set_sensitive(st.display0_patched)
             remove_btn.set_sensitive(st.installed)
-            patch0_btn.set_sensitive(st.installed)
-            restore_btn.set_sensitive(st.installed and st.display0_patched)
-            start_svc_btn.set_sensitive(st.installed)
-            stop_svc_btn.set_sensitive(st.service_active)
-            autologin_off_btn.set_sensitive(st.lightdm_autologin_enabled)
         finally:
-            syncing["flag"] = False
+            state["syncing"] = False
+
+    def run(cmd: list[str], task_name: str, on_success=None) -> None:
+        def _after(rc: int) -> None:
+            if rc == 0 and on_success:
+                on_success()
+            refresh_status()
+
+        log.run_command(cmd, task_name=task_name, on_complete=_after, disable_widgets=busy_widgets)
 
     def on_install(*_args) -> None:
         crd.ensure_session_script()
-        log.run_command(
-            crd.build_install_crd_cmd(),
-            task_name="Chrome Remote Desktop (Mint 호환) 설치",
-            on_complete=lambda _rc: refresh_status(),
-            disable_widgets=busy_buttons,
-        )
+        run(crd.build_install_crd_cmd(), "Chrome Remote Desktop 설치")
 
-    def on_remove(*_args) -> None:
-        log.run_command(
-            crd.build_remove_crd_cmd(),
-            task_name="Chrome Remote Desktop 제거",
-            on_complete=lambda _rc: refresh_status(),
-            disable_widgets=busy_buttons,
-        )
-
-    def on_patch0(*_args) -> None:
+    def on_share(*_args) -> None:
         crd.ensure_session_script()
-        log.run_command(
-            crd.build_patch_display0_cmd(),
-            task_name="현재 화면(:0) 실시간 공유 패치",
-            on_complete=lambda _rc: refresh_status(),
-            disable_widgets=busy_buttons,
-        )
+        run(crd.build_patch_display0_cmd(), "현재 화면 공유 적용")
 
-    def on_restore(*_args) -> None:
-        log.run_command(
-            crd.build_restore_virtual_cmd(),
-            task_name="가상 세션(:20) 모드 복원",
-            on_complete=lambda _rc: refresh_status(),
-            disable_widgets=busy_buttons,
-        )
+    def open_page(url: str) -> None:
+        if not crd.open_url(url):
+            report(False, f"브라우저를 열지 못했습니다. 직접 열어 주세요: {url}")
 
-    def on_session_script(*_args) -> None:
-        ok, msg = crd.ensure_session_script()
-        log.log_line(f"{'[완료]' if ok else '[오류]'} {msg}")
+    def stop_polling(*_args) -> None:
+        if state["poll_id"]:
+            GLib.source_remove(state["poll_id"])
+            state["poll_id"] = 0
+
+    def poll_registration() -> bool:
+        state["polls"] += 1
+        if crd.is_host_registered():
+            state["poll_id"] = 0
+            report(True, "구글 계정 등록을 확인했습니다.")
+            refresh_status()
+            # Google's command also starts the service, which takes a few seconds
+            state["poll_id"] = GLib.timeout_add_seconds(8, refresh_after_register)
+            return False
+        if state["polls"] >= _REGISTER_POLL_LIMIT:
+            state["poll_id"] = 0
+            return False
+        return True
+
+    def refresh_after_register() -> bool:
+        state["poll_id"] = 0
         refresh_status()
+        return False
 
-    def on_start_svc(*_args) -> None:
-        st = crd.get_status()
-        action = "restart" if st.service_active else "enable-now"
-        log.run_command(
-            crd.build_service_cmd(action),
-            task_name="Chrome Remote Desktop 서비스 시작/재시작",
-            on_complete=lambda _rc: refresh_status(),
-            disable_widgets=busy_buttons,
-        )
-
-    def on_stop_svc(*_args) -> None:
-        log.run_command(
-            crd.build_service_cmd("stop"),
-            task_name="Chrome Remote Desktop 서비스 중지",
-            on_complete=lambda _rc: refresh_status(),
-            disable_widgets=busy_buttons,
-        )
-
-    def on_autologin_with_lock(*_args) -> None:
-        def _after(rc: int) -> None:
-            if rc == 0:
-                ok, msg = crd.set_lock_on_login(True)
-                log.log_line(f"{'[완료]' if ok else '[오류]'} {msg}")
-            refresh_status()
-
-        log.run_command(
-            crd.build_lightdm_autologin_cmd(True),
-            task_name="LightDM 자동 로그인 + 자동 잠금 활성화",
-            on_complete=_after,
-            disable_widgets=busy_buttons,
-        )
-
-    def on_autologin_only(*_args) -> None:
-        def _after(rc: int) -> None:
-            if rc == 0:
-                ok, msg = crd.set_lock_on_login(False)
-                log.log_line(f"{'[완료]' if ok else '[오류]'} {msg}")
-            refresh_status()
-
-        log.run_command(
-            crd.build_lightdm_autologin_cmd(True),
-            task_name="LightDM 자동 로그인(잠금 없음) 활성화",
-            on_complete=_after,
-            disable_widgets=busy_buttons,
-        )
-
-    def on_autologin_off(*_args) -> None:
-        def _after(rc: int) -> None:
-            if rc == 0:
-                ok, msg = crd.set_lock_on_login(False)
-                log.log_line(f"{'[완료]' if ok else '[오류]'} {msg}")
-            refresh_status()
-
-        log.run_command(
-            crd.build_lightdm_autologin_cmd(False),
-            task_name="LightDM 자동 로그인 비활성화",
-            on_complete=_after,
-            disable_widgets=busy_buttons,
-        )
-
-    def on_lock_switch_toggled(*_args) -> None:
-        if syncing["flag"]:
+    def on_terminal(*_args) -> None:
+        if not crd.open_registration_terminal():
+            report(False, "터미널을 열지 못했습니다. 터미널을 직접 열어 복사한 명령을 붙여넣어 주세요.")
             return
-        ok, msg = crd.set_lock_on_login(lock_on_login_switch.content_widget.get_active())
-        log.log_line(f"{'[완료]' if ok else '[오류]'} {msg}")
+        log.log_line("[안내] 열린 터미널에 복사한 명령을 붙여넣으세요 (Ctrl+Shift+V).")
+        if not crd.is_host_registered():
+            stop_polling()
+            state["polls"] = 0
+            state["poll_id"] = GLib.timeout_add_seconds(_REGISTER_POLL_SECONDS, poll_registration)
+
+    def on_service(*_args) -> None:
+        st = crd.get_status()
+        action = "restart" if st.service_active and st.service_enabled else "enable-now"
+        run(crd.build_service_cmd(action), "원격 서비스 켜기")
+
+    def on_autologin_toggled(*_args) -> None:
+        if state["syncing"]:
+            return
+        enabled = autologin_switch.content_widget.get_active()
+        run(
+            crd.build_lightdm_autologin_cmd(enabled),
+            "자동 로그인 켜기" if enabled else "자동 로그인 끄기",
+            on_success=lambda: report(*crd.set_lock_on_login(enabled)),
+        )
+
+    def on_lock_toggled(*_args) -> None:
+        if state["syncing"]:
+            return
+        report(*crd.set_lock_on_login(lock_switch.content_widget.get_active()))
         refresh_status()
 
-    def on_show_manual(*_args) -> None:
+    def make_dialog(title: str, width: int, height: int) -> Gtk.Dialog:
         toplevel = page.get_toplevel()
-        parent = toplevel if isinstance(toplevel, Gtk.Window) else None
         dialog = Gtk.Dialog(
-            title="Chrome Remote Desktop 매뉴얼",
-            transient_for=parent,
+            title=title,
+            transient_for=toplevel if isinstance(toplevel, Gtk.Window) else None,
             modal=True,
         )
-        dialog.add_button("닫기", Gtk.ResponseType.CLOSE)
-        dialog.set_default_size(680, 520)
+        dialog.set_default_size(width, height)
+        return dialog
 
+    def on_connect_guide(*_args) -> None:
+        dialog = make_dialog("다른 기기에서 접속하기", 520, -1)
+        dialog.add_button("접속 페이지 열기", Gtk.ResponseType.OK)
+        dialog.add_button("닫기", Gtk.ResponseType.CLOSE)
+        guide = Gtk.Label(label=_CONNECT_GUIDE.format(owner=crd.get_host_owner() or "등록할 때 쓴 구글 계정"))
+        guide.set_xalign(0.0)
+        guide.set_line_wrap(True)
+        guide.set_selectable(True)
+        guide.set_can_focus(False)
+        guide.set_property("margin", 14)
+        dialog.get_content_area().pack_start(guide, True, True, 0)
+        dialog.show_all()
+        response = dialog.run()
+        dialog.destroy()
+        if response == Gtk.ResponseType.OK:
+            open_page(crd.CRD_ACCESS_URL)
+
+    def on_show_manual(*_args) -> None:
+        dialog = make_dialog("원격 데스크톱 도움말", 680, 520)
+        dialog.add_button("닫기", Gtk.ResponseType.CLOSE)
         text_view = Gtk.TextView()
         text_view.set_editable(False)
         text_view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
@@ -332,32 +311,28 @@ def build_crd_tab() -> SettingsPage:
         text_view.set_top_margin(8)
         text_view.set_bottom_margin(8)
         text_view.get_buffer().set_text(crd.read_manual_text())
-
         scroller = Gtk.ScrolledWindow()
         scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
         scroller.add(text_view)
-
-        area = dialog.get_content_area()
-        area.pack_start(scroller, True, True, 0)
+        dialog.get_content_area().pack_start(scroller, True, True, 0)
         dialog.show_all()
         dialog.run()
         dialog.destroy()
 
     install_btn.connect("clicked", on_install)
-    remove_btn.connect("clicked", on_remove)
-    refresh_btn.connect("clicked", refresh_status)
-    patch0_btn.connect("clicked", on_patch0)
-    restore_btn.connect("clicked", on_restore)
-    session_btn.connect("clicked", on_session_script)
-    start_svc_btn.connect("clicked", on_start_svc)
-    stop_svc_btn.connect("clicked", on_stop_svc)
-    autologin_lock_btn.connect("clicked", on_autologin_with_lock)
-    autologin_only_btn.connect("clicked", on_autologin_only)
-    autologin_off_btn.connect("clicked", on_autologin_off)
-    lock_on_login_switch.content_widget.connect("notify::active", on_lock_switch_toggled)
-    headless_btn.connect("clicked", lambda *_: crd.open_url(crd.CRD_HEADLESS_URL))
-    access_btn.connect("clicked", lambda *_: crd.open_url(crd.CRD_ACCESS_URL))
+    share_btn.connect("clicked", on_share)
+    register_btn.connect("clicked", lambda *_: open_page(crd.CRD_HEADLESS_URL))
+    terminal_btn.connect("clicked", on_terminal)
+    service_btn.connect("clicked", on_service)
+    connect_btn.connect("clicked", on_connect_guide)
+    autologin_switch.content_widget.connect("notify::active", on_autologin_toggled)
+    lock_switch.content_widget.connect("notify::active", on_lock_toggled)
+    restart_btn.connect("clicked", lambda *_: run(crd.build_service_cmd("restart"), "원격 서비스 재시작"))
+    stop_btn.connect("clicked", lambda *_: run(crd.build_service_cmd("stop"), "원격 서비스 중지"))
+    virtual_btn.connect("clicked", lambda *_: run(crd.build_restore_virtual_cmd(), "가상 화면으로 되돌리기"))
+    remove_btn.connect("clicked", lambda *_: run(crd.build_remove_crd_cmd(), "Chrome Remote Desktop 제거"))
     manual_btn.connect("clicked", on_show_manual)
+    page.connect("destroy", stop_polling)
 
     refresh_status()
     return page

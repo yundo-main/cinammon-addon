@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import getpass
+import json
+import shlex
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from .runner import PROJECT_ROOT, build_privileged_cmd, launch_detached, run_sync
+from .runner import PROJECT_ROOT, build_privileged_cmd, find_terminal_command, launch_detached, run_sync
 
 CRD_SHARED_LIB = Path("/opt/google/chrome-remote-desktop/shared_lib.py")
 CRD_SESSION_FILE = Path.home() / ".chrome-remote-desktop-session"
@@ -41,6 +43,7 @@ class CrdStatus:
     active_host_display: Optional[str]
     lightdm_autologin_enabled: bool = False
     lock_on_login_enabled: bool = False
+    host_owner: Optional[str] = None
 
 
 def current_username() -> str:
@@ -144,6 +147,61 @@ def set_lock_on_login(enabled: bool, home_dir: Optional[Path] = None) -> tuple[b
         return False, f"자동 화면 잠금 설정 실패: {exc}"
 
 
+def is_host_registered(config_dir: Path = CRD_CONFIG_DIR) -> bool:
+    return config_dir.is_dir() and any(config_dir.glob("host#*.json"))
+
+
+def get_host_owner(config_dir: Path = CRD_CONFIG_DIR) -> Optional[str]:
+    """Return the Google account this PC is registered under. No other field is kept or logged."""
+    if not config_dir.is_dir():
+        return None
+    for path in sorted(config_dir.glob("host#*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict):
+            owner = data.get("host_owner_email") or data.get("host_owner")
+            if isinstance(owner, str) and "@" in owner:
+                return owner
+    return None
+
+
+def get_setup_steps(status: CrdStatus) -> list[bool]:
+    """Return whether guided steps 1-4 are finished, in order.
+
+    A step only counts once every step before it is finished. Step 5 (connecting from
+    another device) cannot be checked from this PC, so it is not included.
+    """
+    checks = (
+        status.installed,
+        status.display0_patched,
+        status.host_registered,
+        status.service_active and status.service_enabled,
+    )
+    steps: list[bool] = []
+    for done in checks:
+        steps.append(done and all(steps))
+    return steps
+
+
+def open_registration_terminal() -> bool:
+    """Open a terminal for pasting Google's registration command.
+
+    The command holds a one-time sign-in code, so HISTFILE is emptied to keep it out of
+    ~/.bash_history. The addon itself never sees the command.
+    """
+    guide = (
+        "등록 페이지에서 복사한 Debian Linux 명령을 붙여넣으세요.",
+        "  붙여넣기: Ctrl+Shift+V, 실행: Enter",
+        "  이어서 6자리 이상의 PIN을 두 번 입력합니다. 입력하는 숫자는 화면에 보이지 않습니다.",
+        "  이 창의 명령은 기록에 남지 않습니다. 끝나면 창을 닫으세요.",
+    )
+    shell_cmd = "printf '%s\\n' " + " ".join(shlex.quote(line) for line in guide) + " ''; HISTFILE= exec bash -i"
+    cmd = find_terminal_command(shell_cmd)
+    return cmd is not None and launch_detached(cmd)
+
+
 def _detect_active_host_display() -> Optional[str]:
     res = run_sync(["pgrep", "-f", "chrome-remote-desktop-host"])
     if not res.ok:
@@ -176,7 +234,6 @@ def get_status(
     svc = f"chrome-remote-desktop@{user}.service"
     active = run_sync(["systemctl", "is-active", svc]).stdout.strip() == "active"
     enabled = run_sync(["systemctl", "is-enabled", svc]).stdout.strip() == "enabled"
-    host_registered = config_dir.is_dir() and any(config_dir.glob("host#*.json"))
     session_ready = session_file.is_file() and "dbus-run-session" in session_file.read_text(
         encoding="utf-8", errors="ignore"
     )
@@ -188,13 +245,14 @@ def get_status(
         held=held,
         service_active=active,
         service_enabled=enabled,
-        host_registered=host_registered,
+        host_registered=is_host_registered(config_dir),
         display0_patched=is_display0_patched(shared_lib_path),
         xwrapper_anybody=is_xwrapper_anybody(xwrapper_path),
         session_script_ready=session_ready,
         active_host_display=_detect_active_host_display(),
         lightdm_autologin_enabled=is_lightdm_autologin_enabled(user),
         lock_on_login_enabled=is_lock_on_login_enabled(),
+        host_owner=get_host_owner(config_dir),
     )
 
 

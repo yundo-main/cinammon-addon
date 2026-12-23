@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from . import desktop_icons
+from .desktop_files import DesktopFileInfo, parse_desktop_file
 from .runner import build_privileged_cmd, run_sync
 
 PROTECTED_APT_PREFIXES: tuple[str, ...] = (
@@ -77,9 +77,9 @@ def list_apt_gui_programs(apps_dir: Path = Path("/usr/share/applications")) -> l
     if not desktop_files:
         return []
 
-    parsed_by_path: dict[str, desktop_icons.DesktopShortcutInfo] = {}
+    parsed_by_path: dict[str, DesktopFileInfo] = {}
     for df in desktop_files:
-        info = desktop_icons.parse_desktop_file(df)
+        info = parse_desktop_file(df)
         if info is not None and info.exec_cmd:
             parsed_by_path[str(df)] = info
 
@@ -88,7 +88,7 @@ def list_apt_gui_programs(apps_dir: Path = Path("/usr/share/applications")) -> l
 
     res = run_sync(["dpkg", "-S", *parsed_by_path.keys()], timeout=15)
     # dpkg -S returns non-zero if even one file is unowned, while still printing owned files to stdout.
-    pkg_to_info: dict[str, tuple[desktop_icons.DesktopShortcutInfo, Path]] = {}
+    pkg_to_info: dict[str, tuple[DesktopFileInfo, Path]] = {}
     for line in res.stdout.splitlines():
         if ": " not in line:
             continue
@@ -167,7 +167,7 @@ def list_local_programs(local_apps_dir: Path = LOCAL_APPS_DIR) -> list[Installed
         return []
     programs: list[InstalledProgram] = []
     for path in sorted(local_apps_dir.glob("*.desktop")):
-        info = desktop_icons.parse_desktop_file(path)
+        info = parse_desktop_file(path)
         if info is None:
             continue
         exec_path: Optional[Path] = None

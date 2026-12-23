@@ -4,7 +4,7 @@ Linux Mint 22.x (Cinnamon 6.x)용 통합 환경설정 애드온 **`.deb` 패키�
 
 - **웹 다운로드 페이지 (GitHub Pages)**: https://yundo-main.github.io/cinammon-addon/
 - **GitHub Releases**: https://github.com/yundo-main/cinammon-addon/releases
-- **최신 `.deb` 직접 다운로드**: https://github.com/yundo-main/cinammon-addon/releases/latest/download/cinammon-addon_0.2.15_all.deb
+- **최신 `.deb` 직접 다운로드**: https://github.com/yundo-main/cinammon-addon/releases/latest/download/cinammon-addon_0.2.16_all.deb
 
 ---
 
@@ -13,7 +13,7 @@ Linux Mint 22.x (Cinnamon 6.x)용 통합 환경설정 애드온 **`.deb` 패키�
 | 항목 | 내용 |
 |---|---|
 | 패키지명 | `cinammon-addon` |
-| 현재 버전 | `0.2.15` |
+| 현재 버전 | `0.2.16` |
 | 아키텍처 | `all` (순수 Python 3 + GTK 3, x86_64 / ARM 무관) |
 | 패키지 크기 | 약 75 KB |
 | 필수 의존성 | `python3 (>= 3.10)`, `python3-gi`, `python3-xapp`, `python3-cairo`, `cinnamon`, `pkexec \| policykit-1`, `curl` |
@@ -43,10 +43,10 @@ sudo apt update && sudo apt install -y cinammon-addon
 
 ### 방법 B: 릴리스 `.deb` 다운로드 후 설치
 
-1. [GitHub Releases](https://github.com/yundo-main/cinammon-addon/releases/latest)에서 `cinammon-addon_0.2.15_all.deb`를 다운로드합니다.
+1. [GitHub Releases](https://github.com/yundo-main/cinammon-addon/releases/latest)에서 `cinammon-addon_0.2.16_all.deb`를 다운로드합니다.
 2. 파일 관리자에서 더블클릭해 패키지 설치 창에서 설치하거나 터미널에서 설치합니다:
    ```bash
-   sudo apt install -y ~/다운로드/cinammon-addon_0.2.15_all.deb
+   sudo apt install -y ~/다운로드/cinammon-addon_0.2.16_all.deb
    ```
 
 ### 방법 C: GitHub 소스에서 직접 `.deb` 빌드
@@ -117,7 +117,7 @@ sudo apt remove cinammon-addon
 
 ## 4. 권한 및 보안 설계
 
-- 일반 UI 조회·GSettings·매크로·오버레이·바탕화면 아이콘은 **관리자 권한 없이** 사용자 권한으로 동작합니다.
+- 일반 UI 조회·GSettings·매크로·오버레이는 **관리자 권한 없이** 사용자 권한으로 동작합니다.
 - APT 패키지 설치/제거, ZRAM/`sysctl` 튜닝, Chrome Remote Desktop `:0` 패치, LightDM 자동 로그인 등 루트 권한이 필요한 작업만 `pkexec`를 통해 허용 목록(allowlist) 스크립트(`/usr/share/cinammon-addon/scripts/privileged-helper.sh`)로 실행되며, 모든 사용자 입력값은 정규식 검증 후 처리됩니다.
 
 ---

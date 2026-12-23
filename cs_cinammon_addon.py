@@ -26,7 +26,6 @@ from SettingsWidgets import SidePage
 
 from cinammon_addon.ui.tab_browsers import build_browsers_tab
 from cinammon_addon.ui.tab_crd import build_crd_tab
-from cinammon_addon.ui.tab_desktop_icons import build_desktop_icons_tab
 from cinammon_addon.ui.tab_fonts import build_fonts_tab
 from cinammon_addon.ui.tab_gdrive import build_gdrive_tab
 from cinammon_addon.ui.tab_hangul import build_hangul_tab
@@ -111,7 +110,6 @@ class Module:
                 ("memory", "메모리 최적화", build_memory_tab),
                 ("overlay", "시스템 오버레이", build_overlay_tab),
                 ("fonts", "폰트 관리", build_fonts_tab),
-                ("desktop", "바탕화면 아이콘", build_desktop_icons_tab),
                 ("uninstaller", "프로그램 삭제", build_uninstaller_tab),
             ]
             for page_id, title, builder in sections:

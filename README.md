@@ -5,7 +5,7 @@
 <h1 align="center">시나몬 애드온 (<code>cinammon-addon</code>)</h1>
 
 <p align="center">
-  Linux Mint / Cinnamon <strong>시스템 설정(System Settings)</strong>에 통합되는 한국어·개발자 유틸리티 애드온 모듈 (<code>v0.2.15</code>)
+  Linux Mint / Cinnamon <strong>시스템 설정(System Settings)</strong>에 통합되는 한국어·개발자 유틸리티 애드온 모듈 (<code>v0.2.16</code>)
 </p>
 
 <p align="center">
@@ -17,9 +17,9 @@
 
 ---
 
-단일 환경설정 페이지 안에 **왼쪽 사이드바 메뉴(12개 기능)**와 접이식 도움말·툴팁을 제공하여, Linux Mint(Cinnamon) 초기 세팅부터 일상적인 시스템 관리까지 클릭 몇 번으로 처리할 수 있습니다.
+단일 환경설정 페이지 안에 **왼쪽 사이드바 메뉴(11개 기능)**와 접이식 도움말·툴팁을 제공하여, Linux Mint(Cinnamon) 초기 세팅부터 일상적인 시스템 관리까지 클릭 몇 번으로 처리할 수 있습니다.
 
-## 주요 기능 (12개 메뉴)
+## 주요 기능 (11개 메뉴)
 
 | # | 메뉴 | 핵심 기능 |
 |---:|---|---|
@@ -28,13 +28,12 @@
 | 3 | **매크로 편집** | 키보드 조합 캡처 + Cinnamon 전역 단축키 동기화, **텍스트 붙여넣기**(한글/멀티라인 클립보드 복원), **키 시퀀스**, **토글 자동 반복 키 입력**(`백스페이스 토글` 프리셋 포함), 명령 실행, `xdotool`/`xclip` 원클릭 설치 |
 | 4 | **브라우저** | **Google Chrome** · **Naver Whale** 설치 상태 및 APT 최신 버전 조회, 공식 저장소 기반 설치·업데이트·제거 |
 | 5 | **Google Drive** | `rclone` + `systemd --user` 기반 `~/GoogleDrive` 자동 마운트, Nemo 파일 탐색기 사이드바 연동, 부팅 자동 연결 토글 |
-| 6 | **원격 데스크톱** | Chrome Remote Desktop Mint 22.x `libxtst6` 호환 자동 설치 + `apt-mark hold`, **현재 화면(`:0`) 실시간 공유 패치**, 부팅 후 자동 재시도·키 반복 복구, **LightDM 자동 로그인 + 자동 화면 잠금** 옵션, 내장 매뉴얼 뷰어 |
+| 6 | **원격 데스크톱** | **1~5단계를 순서대로 눌러 완료**: 설치(민트 `libxtst6` 호환) → 현재 화면(`:0`) 공유 → 구글 계정 등록 → 서비스 켜기 → 다른 기기에서 접속. 등록된 계정 표시, 자동 로그인·화면 잠금 옵션, 내장 도움말 |
 | 7 | **작업관리자** | `Ctrl+Shift+Esc` 전역 단축키 연동 및 대상 선택(`시스템 감시`, `Mission Center`, `btop`, `htop`), 도구 원클릭 설치·실행 |
 | 8 | **메모리 최적화** | 실시간 RAM·캐시·스왑·ZRAM·`swappiness` 및 TOP 8 프로세스 조회, 원클릭 페이지 캐시 정리(`drop_caches`), 안전 점검 후 스왑 회수, 커널 튜닝(`swappiness=10`) 및 ZRAM(`zstd`) 활성화 |
 | 9 | **시스템 오버레이** | 바탕화면 반투명 GTK3+Cairo 위젯으로 **CPU·메모리(미니 그래프)·CPU 온도·디스크(`/`)·배터리 상태(잔량·충전 상태·예상 남은 시간)** 실시간 표시, 드래그 위치 저장, 우클릭 메뉴, 로그인 자동 실행 |
 | 10 | **폰트 관리** | **Pretendard**, **D2Coding**(GitHub 최신 릴리스), **나눔글꼴**, **본고딕**, **JetBrains Mono**, **Fira Code** 원클릭 설치, Cinnamon 폰트 프리셋 적용·미리보기, 로컬 폰트(`.ttf`/`.otf`/`.zip`) 설치 |
-| 11 | **바탕화면 아이콘** | 주요 앱 원클릭 바로가기 생성, 사용자 지정 프로그램·URL·폴더 바로가기 생성 및 아이콘 지정(`+x` 및 Nemo 신뢰 속성 자동 부여), 목록 관리 |
-| 12 | **프로그램 삭제** | **APT(`.deb`)** · **Flatpak** · **로컬 앱** 통합 검색·필터, 핵심 시스템 패키지 삭제 방지 안전장치, 일반 삭제(`remove`)·완전 삭제(`purge`)·미사용 의존성 정리(`autoremove`) |
+| 11 | **프로그램 삭제** | **APT(`.deb`)** · **Flatpak** · **로컬 앱** 통합 검색·필터, 핵심 시스템 패키지 삭제 방지 안전장치, 일반 삭제(`remove`)·완전 삭제(`purge`)·미사용 의존성 정리(`autoremove`) |
 
 ---
 
@@ -120,14 +119,13 @@ sudo ./uninstall.sh
 │   ├── macros.py                        # 매크로 저장 · 동기화 · 실행(텍스트/키/토글 반복/명령) 엔진
 │   ├── terminal_paste.py                # 터미널 붙여넣기 특수문자(200~, ~) 방지 (~/.inputrc)
 │   ├── browsers.py                      # Chrome / Whale 상태 조회 및 패키지 제어
-│   ├── antigravity.py                   # Antigravity IDE 설치 여부 조회 (바탕화면 아이콘용)
 │   ├── gdrive.py                        # Google Drive 자동 마운트 (rclone + systemd + Nemo 북마크)
 │   ├── crd.py                           # Chrome Remote Desktop 설치 · :0 공유 · LightDM 자동 로그인/잠금
 │   ├── taskmgr.py                       # 작업관리자 단축키 및 도구(htop/btop/Mission Center) 관리
 │   ├── memory_opt.py                    # 메모리 캐시/스왑 정리, sysctl 튜닝, ZRAM 관리
 │   ├── overlay.py                       # CPU · 메모리 · 온도 · 디스크 · 배터리 오버레이 백엔드
 │   ├── fonts.py                         # 한글 · 개발 폰트 설치(GitHub/APT/로컬) 및 Cinnamon 프리셋
-│   ├── desktop_icons.py                 # 바탕화면 .desktop 바로가기 생성 · 신뢰 설정 · 관리
+│   ├── desktop_files.py                 # .desktop 파일 읽기 (프로그램 삭제용)
 │   ├── uninstaller.py                   # APT / Flatpak / 로컬 앱 안전 삭제 엔진
 │   └── ui/                              # 각 기능별 GTK3 설정 탭 및 공용 위젯
 ├── docs/
@@ -148,7 +146,7 @@ sudo ./uninstall.sh
 │   ├── run-macro.py                     # Cinnamon 단축키가 호출하는 매크로 실행 CLI
 │   └── system-overlay.py                # GTK3+Cairo 바탕화면 시스템 모니터 오버레이 위젯
 └── tests/
-    └── test_backends.py                 # 백엔드 단위 테스트 (27개)
+    └── test_backends.py                 # 백엔드 단위 테스트 (30개)
 ```
 
 ---
@@ -165,6 +163,7 @@ sudo ./uninstall.sh
 
 ## 주요 변경 이력
 
+- **`v0.2.16`**: 원격 데스크톱 메뉴와 도움말을 **1~5단계 순서로 재구성**, 등록된 구글 계정 표시, **바탕화면 아이콘 메뉴 삭제**
 - **`v0.2.15`**: 터미널 붙여넣기 앞에 `200~`가 남는 경우도 방지
 - **`v0.2.13`**: 재부팅하면 **현재 화면(`:0`) 공유가 풀리던 문제 수정**(화면이 준비될 때까지 원격 서비스 대기)
 - **`v0.2.12`**: 한영키 최적화 메뉴를 **한글 설정**으로 바꾸고 1~4단계 순서로 재구성
