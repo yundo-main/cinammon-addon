@@ -5,7 +5,7 @@
 <h1 align="center">시나몬 애드온 (<code>cinammon-addon</code>)</h1>
 
 <p align="center">
-  Linux Mint / Cinnamon <strong>시스템 설정(System Settings)</strong>에 통합되는 한국어·개발자 유틸리티 애드온 모듈 (<code>v0.2.9</code>)
+  Linux Mint / Cinnamon <strong>시스템 설정(System Settings)</strong>에 통합되는 한국어·개발자 유틸리티 애드온 모듈 (<code>v0.2.15</code>)
 </p>
 
 <p align="center">
